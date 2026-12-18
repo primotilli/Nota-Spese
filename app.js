@@ -1,0 +1,697 @@
+/* Nota Spese – interfaccia. Dati salvati in localStorage sul dispositivo. */
+(function () {
+  'use strict';
+  const L = window.NotaSpeseLogic;
+  const STORAGE_KEY = 'nota-spese-v1';
+  const COLORS = ['#0f766e', '#7c3aed', '#c2410c', '#2563eb', '#be185d', '#4d7c0f', '#b45309', '#0e7490', '#9333ea', '#dc2626'];
+
+  const $ = (sel) => document.querySelector(sel);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (c) => L.formatMoney(c, '€');
+  const centsToInput = (c) => (c / 100).toFixed(2).replace('.', ',');
+
+  // ---------- Stato ----------
+  function newGroup(name) {
+    return {
+      id: uid(),
+      name: name || 'Il mio gruppo',
+      people: [],
+      categories: L.DEFAULT_CATEGORIES.map((c) => ({ ...c })),
+      expenses: [],
+      settlements: [],
+    };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && Array.isArray(s.groups) && s.groups.length) return s;
+      }
+    } catch (e) { /* dati corrotti: si riparte */ }
+    const g = newGroup('Il mio gruppo');
+    return { version: 1, activeGroupId: g.id, groups: [g] };
+  }
+
+  let state = load();
+  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const group = () => state.groups.find((g) => g.id === state.activeGroupId) || state.groups[0];
+  const person = (id) => group().people.find((p) => p.id === id);
+  const personName = (id) => (person(id) ? person(id).name : '(rimosso)');
+  const category = (id) => group().categories.find((c) => c.id === id) || { id, name: 'Altro', icon: '📦' };
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  function avatar(p) {
+    const initials = (p ? p.name : '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+    return `<span class="avatar" style="background:${p ? p.color : '#888'}">${esc(initials)}</span>`;
+  }
+
+  // ---------- Render ----------
+  function render() {
+    renderGroups();
+    renderExpenses();
+    renderBalances();
+    renderPeople();
+    renderStats();
+  }
+
+  function renderGroups() {
+    $('#groupSelect').innerHTML = state.groups
+      .map((g) => `<option value="${g.id}" ${g.id === group().id ? 'selected' : ''}>${esc(g.name)}</option>`)
+      .join('');
+  }
+
+  function renderExpenses() {
+    const g = group();
+    const { balances } = L.computeBalances(g.people, g.expenses, g.settlements);
+    const total = g.expenses.reduce((a, e) => a + e.amount, 0);
+    const open = Object.values(balances).filter((v) => v > 0).reduce((a, v) => a + v, 0);
+    $('#summaryCards').innerHTML = `
+      <div class="card"><div class="k">Totale spese</div><div class="v">${money(total)}</div></div>
+      <div class="card"><div class="k">N. spese</div><div class="v">${g.expenses.length}</div></div>
+      <div class="card"><div class="k">Da regolare</div><div class="v">${money(open)}</div></div>`;
+
+    const catSel = $('#filterCategory');
+    const curCat = catSel.value;
+    catSel.innerHTML = `<option value="">Tutte le tipologie</option>` +
+      g.categories.map((c) => `<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`).join('');
+    catSel.value = g.categories.some((c) => c.id === curCat) ? curCat : '';
+
+    const perSel = $('#filterPerson');
+    const curPer = perSel.value;
+    perSel.innerHTML = `<option value="">Tutti</option>` +
+      g.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    perSel.value = g.people.some((p) => p.id === curPer) ? curPer : '';
+
+    const q = $('#searchInput').value.trim().toLowerCase();
+    const list = g.expenses
+      .filter((e) => !catSel.value || e.category === catSel.value)
+      .filter((e) => !perSel.value || e.paidBy[perSel.value] || Number(e.split.values[perSel.value]) > 0)
+      .filter((e) => !q || e.description.toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q))
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+    const ul = $('#expenseList');
+    if (!g.people.length) {
+      setEmpty(ul, 'Inizia aggiungendo i partecipanti nella scheda <b>Persone</b> (fino a 10).');
+      return;
+    }
+    if (!list.length) {
+      setEmpty(ul, g.expenses.length ? 'Nessuna spesa corrisponde ai filtri.' : 'Nessuna spesa ancora. Premi <b>＋</b> per aggiungerne una.');
+      return;
+    }
+    clearEmpty(ul);
+    let lastDate = '';
+    let html = '';
+    for (const e of list) {
+      if (e.date !== lastDate) {
+        lastDate = e.date;
+        html += `<li class="date-sep">${formatDate(e.date)}</li>`;
+      }
+      const c = category(e.category);
+      const payers = Object.keys(e.paidBy).filter((id) => e.paidBy[id] > 0);
+      const payerTxt = payers.length === 1 ? personName(payers[0]) : `${payers.length} persone`;
+      const nPart = Object.keys(e.split.values).filter((id) => Number(e.split.values[id]) > 0).length;
+      let mine = '';
+      if (perSel.value) {
+        const { owed } = L.computeOwed(e);
+        const net = (e.paidBy[perSel.value] || 0) - (owed[perSel.value] || 0);
+        mine = `<div class="sub ${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? 'presta' : 'deve'} ${money(Math.abs(net))}</div>`;
+      }
+      html += `<li class="clickable" data-id="${e.id}">
+        <span class="ico">${c.icon}</span>
+        <div class="grow"><div class="title">${esc(e.description)}</div>
+          <div class="sub">${esc(c.name)} · pagato da ${esc(payerTxt)} · ${nPart} part. · ${L.SPLIT_MODES[e.split.mode]}</div></div>
+        <div class="amt">${money(e.amount)}${mine}</div></li>`;
+    }
+    ul.innerHTML = html;
+  }
+
+  function setEmpty(ul, msg) {
+    ul.innerHTML = '';
+    let d = ul.nextElementSibling;
+    if (!d || !d.classList.contains('empty')) {
+      d = document.createElement('div');
+      d.className = 'empty';
+      ul.after(d);
+    }
+    d.innerHTML = msg;
+  }
+  function clearEmpty(ul) {
+    const d = ul.nextElementSibling;
+    if (d && d.classList.contains('empty')) d.remove();
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function renderBalances() {
+    const g = group();
+    const { balances } = L.computeBalances(g.people, g.expenses, g.settlements);
+    const bl = $('#balanceList');
+    if (!g.people.length) setEmpty(bl, 'Nessun partecipante.');
+    else {
+      clearEmpty(bl);
+      bl.innerHTML = g.people
+        .map((p) => {
+          const b = balances[p.id] || 0;
+          const cls = b > 0 ? 'pos' : b < 0 ? 'neg' : '';
+          const txt = b > 0 ? 'deve ricevere' : b < 0 ? 'deve dare' : 'in pari';
+          return `<li>${avatar(p)}<div class="grow"><div class="title">${esc(p.name)}</div><div class="sub">${txt}</div></div>
+            <div class="amt ${cls}">${b > 0 ? '+' : ''}${money(b)}</div></li>`;
+        })
+        .join('');
+    }
+
+    const simplify = $('#simplifyToggle').checked;
+    $('#simplifyHint').textContent = simplify
+      ? 'Numero minimo di pagamenti per azzerare tutti i debiti del gruppo.'
+      : 'Debiti diretti tra ogni coppia di persone, senza compensazioni nel gruppo.';
+    const transfers = simplify ? L.simplifyDebts(balances) : L.pairwiseDebts(g.expenses, g.settlements);
+    transfers.sort((a, b) => b.amount - a.amount);
+    const tl = $('#transferList');
+    if (!transfers.length) setEmpty(tl, g.expenses.length ? '🎉 Tutti in pari!' : 'Nessun debito.');
+    else {
+      clearEmpty(tl);
+      tl.innerHTML = transfers
+        .map((t, i) => `<li>${avatar(person(t.from))}<div class="grow"><div class="title">${esc(personName(t.from))} → ${esc(personName(t.to))}</div>
+            <div class="sub">deve dare</div></div><div class="amt">${money(t.amount)}</div>
+            <button class="btn small" data-settle="${i}">Salda</button></li>`)
+        .join('');
+      tl.querySelectorAll('[data-settle]').forEach((b) =>
+        b.addEventListener('click', () => openSettle(transfers[Number(b.dataset.settle)])));
+    }
+
+    const sl = $('#settlementList');
+    const sets = [...g.settlements].sort((a, b) => b.date.localeCompare(a.date));
+    if (!sets.length) setEmpty(sl, 'Nessun rimborso registrato.');
+    else {
+      clearEmpty(sl);
+      sl.innerHTML = sets
+        .map((s) => `<li><span class="ico">💸</span><div class="grow"><div class="title">${esc(personName(s.from))} → ${esc(personName(s.to))}</div>
+          <div class="sub">${formatDate(s.date)}</div></div><div class="amt">${money(s.amount)}</div>
+          <button class="icon-btn" data-del-settle="${s.id}" title="Elimina" aria-label="Elimina rimborso">🗑️</button></li>`)
+        .join('');
+      sl.querySelectorAll('[data-del-settle]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (!confirm('Eliminare questo rimborso?')) return;
+          g.settlements = g.settlements.filter((s) => s.id !== b.dataset.delSettle);
+          save(); render();
+        }));
+    }
+  }
+
+  function isPersonUsed(id) {
+    const g = group();
+    return g.expenses.some((e) => e.paidBy[id] || Number(e.split.values[id]) > 0) ||
+      g.settlements.some((s) => s.from === id || s.to === id);
+  }
+
+  function renderPeople() {
+    const g = group();
+    $('#peopleCount').textContent = `(${g.people.length}/${L.MAX_PEOPLE})`;
+    const full = g.people.length >= L.MAX_PEOPLE;
+    $('#personName').disabled = full;
+    $('#addPersonForm button').disabled = full;
+    $('#personName').placeholder = full ? 'Limite di 10 persone raggiunto' : 'Nome';
+    const ul = $('#peopleList');
+    ul.innerHTML = g.people
+      .map((p) => `<li>${avatar(p)}<div class="grow"><div class="title">${esc(p.name)}</div></div>
+        <button class="icon-btn" data-rename="${p.id}" title="Rinomina" aria-label="Rinomina">✏️</button>
+        <button class="icon-btn" data-remove="${p.id}" title="Rimuovi" aria-label="Rimuovi">🗑️</button></li>`)
+      .join('');
+    ul.querySelectorAll('[data-rename]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const p = person(b.dataset.rename);
+        const n = prompt('Nuovo nome', p.name);
+        if (!n || !n.trim()) return;
+        if (g.people.some((x) => x !== p && x.name.toLowerCase() === n.trim().toLowerCase())) return toast('Nome già presente.');
+        p.name = n.trim().slice(0, 30);
+        save(); render();
+      }));
+    ul.querySelectorAll('[data-remove]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.remove;
+        if (isPersonUsed(id)) return toast('Non puoi rimuovere chi compare in spese o rimborsi.');
+        g.people = g.people.filter((p) => p.id !== id);
+        save(); render();
+      }));
+
+    const cl = $('#categoryList');
+    cl.innerHTML = g.categories
+      .map((c) => `<li>${c.icon} ${esc(c.name)} <button data-del-cat="${c.id}" title="Rimuovi" aria-label="Rimuovi tipologia">✕</button></li>`)
+      .join('');
+    cl.querySelectorAll('[data-del-cat]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.delCat;
+        if (g.expenses.some((e) => e.category === id)) return toast('Tipologia usata da alcune spese: non rimovibile.');
+        if (g.categories.length <= 1) return toast('Serve almeno una tipologia.');
+        g.categories = g.categories.filter((c) => c.id !== id);
+        save(); render();
+      }));
+  }
+
+  function renderStats() {
+    const g = group();
+    const totals = L.totalsByCategory(g.expenses);
+    const grand = Object.values(totals).reduce((a, b) => a + b, 0);
+    const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    $('#categoryStats').innerHTML = rows.length
+      ? rows.map(([id, v]) => {
+          const c = category(id);
+          const pct = grand ? (v / grand) * 100 : 0;
+          return `<div class="bar-row"><span class="label">${c.icon} ${esc(c.name)}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            <span class="val">${money(v)} <small class="sub">${pct.toFixed(0)}%</small></span></div>`;
+        }).join('')
+      : '<div class="sub">Nessuna spesa.</div>';
+
+    const { balances, paid, owed } = L.computeBalances(g.people, g.expenses, g.settlements);
+    const sent = {}, recv = {};
+    g.settlements.forEach((s) => {
+      sent[s.from] = (sent[s.from] || 0) + s.amount;
+      recv[s.to] = (recv[s.to] || 0) + s.amount;
+    });
+    $('#personStats').innerHTML = `<thead><tr><th>Persona</th><th>Ha pagato</th><th>Sua quota</th><th>Rimb. dati</th><th>Rimb. ricevuti</th><th>Saldo</th></tr></thead>
+      <tbody>${g.people.map((p) => {
+        const b = balances[p.id] || 0;
+        return `<tr><td>${esc(p.name)}</td><td>${money(paid[p.id] || 0)}</td><td>${money(owed[p.id] || 0)}</td>
+          <td>${money(sent[p.id] || 0)}</td><td>${money(recv[p.id] || 0)}</td>
+          <td class="${b > 0 ? 'pos' : b < 0 ? 'neg' : ''}"><b>${money(b)}</b></td></tr>`;
+      }).join('')}</tbody>`;
+  }
+
+  // ---------- Dialog spesa ----------
+  let draft = null;
+
+  function openExpense(exp) {
+    const g = group();
+    if (!g.people.length) {
+      toast('Aggiungi prima almeno una persona.');
+      switchTab('persone');
+      return;
+    }
+    const editing = !!exp;
+    const payers = exp ? Object.keys(exp.paidBy).filter((id) => exp.paidBy[id] > 0) : [];
+    draft = {
+      id: exp ? exp.id : null,
+      category: exp ? exp.category : g.categories[0].id,
+      payerMode: payers.length > 1 ? 'multi' : 'single',
+      payer: payers[0] || g.people[0].id,
+      multi: {},
+      splitMode: exp ? exp.split.mode : 'equal',
+      included: {},
+      inputs: { exact: {}, percent: {}, shares: {} },
+    };
+    g.people.forEach((p) => {
+      draft.multi[p.id] = exp && exp.paidBy[p.id] ? centsToInput(exp.paidBy[p.id]) : '';
+      draft.included[p.id] = exp ? Number(exp.split.values[p.id]) > 0 : true;
+      draft.inputs.shares[p.id] = '1';
+    });
+    if (exp && exp.split.mode !== 'equal') {
+      Object.entries(exp.split.values).forEach(([id, v]) => {
+        if (exp.split.mode === 'exact') draft.inputs.exact[id] = centsToInput(v);
+        else draft.inputs[exp.split.mode][id] = String(v).replace('.', ',');
+      });
+    }
+
+    $('#expenseDialogTitle').textContent = editing ? 'Modifica spesa' : 'Nuova spesa';
+    $('#exDesc').value = exp ? exp.description : '';
+    $('#exAmount').value = exp ? centsToInput(exp.amount) : '';
+    $('#exDate').value = exp ? exp.date : today();
+    $('#exNotes').value = exp ? exp.notes || '' : '';
+    $('#deleteExpenseBtn').hidden = !editing;
+    $('#exError').textContent = '';
+
+    $('#exCategory').innerHTML = g.categories
+      .map((c) => `<button type="button" data-cat="${c.id}"><span>${c.icon}</span><span>${esc(c.name)}</span></button>`)
+      .join('');
+    $('#exPayer').innerHTML = g.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('#exPayer').value = draft.payer;
+    $('#splitModeSeg').innerHTML = Object.entries(L.SPLIT_MODES)
+      .map(([k, v]) => `<button type="button" data-mode="${k}">${v}</button>`)
+      .join('');
+
+    renderDraft();
+    $('#expenseDialog').showModal();
+    if (!editing) setTimeout(() => $('#exDesc').focus(), 50);
+  }
+
+  function amountCents() {
+    const v = L.parseAmount($('#exAmount').value);
+    return Number.isFinite(v) ? v : 0;
+  }
+
+  function numInput(s) {
+    const n = parseFloat(String(s || '').replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  /** Costruisce l'oggetto spesa dal draft corrente. */
+  function buildExpense() {
+    const g = group();
+    const amount = L.parseAmount($('#exAmount').value);
+    const paidBy = {};
+    if (draft.payerMode === 'single') paidBy[draft.payer] = amount;
+    else g.people.forEach((p) => {
+      const c = L.parseAmount(draft.multi[p.id]);
+      if (c > 0) paidBy[p.id] = c;
+    });
+    const values = {};
+    g.people.forEach((p) => {
+      if (!draft.included[p.id]) return;
+      if (draft.splitMode === 'equal') values[p.id] = 1;
+      else if (draft.splitMode === 'exact') {
+        const c = L.parseAmount(draft.inputs.exact[p.id]);
+        values[p.id] = Number.isFinite(c) ? c : 0;
+      } else values[p.id] = numInput(draft.inputs[draft.splitMode][p.id]);
+    });
+    return {
+      id: draft.id || uid(),
+      description: $('#exDesc').value.trim(),
+      amount,
+      date: $('#exDate').value || today(),
+      category: draft.category,
+      paidBy,
+      split: { mode: draft.splitMode, values },
+      notes: $('#exNotes').value.trim(),
+    };
+  }
+
+  function renderDraft() {
+    const g = group();
+    document.querySelectorAll('#exCategory button').forEach((b) => b.classList.toggle('active', b.dataset.cat === draft.category));
+    document.querySelectorAll('#payerModeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === draft.payerMode));
+    document.querySelectorAll('#splitModeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.mode === draft.splitMode));
+
+    const total = amountCents();
+
+    // Pagatori multipli
+    const multi = draft.payerMode === 'multi';
+    $('#exPayer').hidden = multi;
+    $('#multiPayers').hidden = !multi;
+    if (multi && !$('#multiPayers').children.length) {
+      $('#multiPayers').innerHTML = g.people
+        .map((p) => `<div class="split-row multi-row"><span class="name">${esc(p.name)}</span>
+          <input class="val" data-multi="${p.id}" inputmode="decimal" placeholder="0,00" value="${esc(draft.multi[p.id])}" /></div>`)
+        .join('');
+      $('#multiPayers').querySelectorAll('[data-multi]').forEach((inp) =>
+        inp.addEventListener('input', () => { draft.multi[inp.dataset.multi] = inp.value; updateCalcs(); }));
+    }
+
+    // Righe divisione
+    const mode = draft.splitMode;
+    const ph = { exact: '0,00', percent: '%', shares: 'quote' }[mode];
+    $('#splitRows').innerHTML = g.people
+      .map((p) => `<label class="split-row ${draft.included[p.id] ? '' : 'off'}" style="margin:0;color:var(--text)">
+        <input type="checkbox" data-inc="${p.id}" ${draft.included[p.id] ? 'checked' : ''} />
+        <span class="name">${esc(p.name)}</span>
+        ${mode === 'equal' ? '<span></span>' : `<input class="val" data-val="${p.id}" inputmode="decimal" placeholder="${ph}" value="${esc(draft.inputs[mode][p.id] || '')}" ${draft.included[p.id] ? '' : 'disabled'} />`}
+        <span class="share" data-share="${p.id}"></span></label>`)
+      .join('');
+    $('#splitRows').querySelectorAll('[data-inc]').forEach((cb) =>
+      cb.addEventListener('change', () => { draft.included[cb.dataset.inc] = cb.checked; renderDraft(); }));
+    $('#splitRows').querySelectorAll('[data-val]').forEach((inp) =>
+      inp.addEventListener('input', () => { draft.inputs[mode][inp.dataset.val] = inp.value; updateCalcs(); }));
+    updateCalcs(total);
+  }
+
+  function updateCalcs() {
+    const g = group();
+    const total = amountCents();
+    const exp = buildExpense();
+    exp.amount = total;
+
+    // Pagatori
+    const pc = $('#payerCalc');
+    if (draft.payerMode === 'multi') {
+      const sum = Object.values(exp.paidBy).reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+      const diff = total - sum;
+      pc.textContent = `Inseriti ${money(sum)} su ${money(total)}` + (diff ? ` · ${diff > 0 ? 'mancano' : 'eccedono'} ${money(Math.abs(diff))}` : ' ✓');
+      pc.classList.toggle('bad', diff !== 0);
+    } else { pc.textContent = ''; pc.classList.remove('bad'); }
+
+    // Divisione
+    const sc = $('#splitCalc');
+    const { owed, error } = total > 0 ? L.computeOwed(exp) : { owed: {}, error: null };
+    g.people.forEach((p) => {
+      const el = document.querySelector(`[data-share="${p.id}"]`);
+      if (el) el.textContent = draft.included[p.id] && owed[p.id] != null ? money(owed[p.id]) : '';
+    });
+    const mode = draft.splitMode;
+    const incl = g.people.filter((p) => draft.included[p.id]);
+    if (mode === 'exact') {
+      const s = incl.reduce((a, p) => a + (exp.split.values[p.id] || 0), 0);
+      const d = total - s;
+      sc.textContent = `Assegnati ${money(s)} su ${money(total)}` + (d ? ` · ${d > 0 ? 'mancano' : 'eccedono'} ${money(Math.abs(d))}` : ' ✓');
+      sc.classList.toggle('bad', d !== 0);
+    } else if (mode === 'percent') {
+      const s = incl.reduce((a, p) => a + (exp.split.values[p.id] || 0), 0);
+      sc.textContent = `Totale ${s.toFixed(2).replace('.', ',')}% su 100%` + (Math.abs(s - 100) <= 0.01 ? ' ✓' : '');
+      sc.classList.toggle('bad', Math.abs(s - 100) > 0.01);
+    } else if (mode === 'shares') {
+      const s = incl.reduce((a, p) => a + (exp.split.values[p.id] || 0), 0);
+      sc.textContent = `Totale quote: ${String(s).replace('.', ',')}`;
+      sc.classList.toggle('bad', s <= 0);
+    } else {
+      sc.textContent = incl.length ? `${money(Math.floor(total / incl.length))} circa a testa (${incl.length} persone)` : 'Nessun partecipante';
+      sc.classList.toggle('bad', !incl.length);
+    }
+    if (error && !incl.length) sc.classList.add('bad');
+  }
+
+  function saveExpense(ev) {
+    ev.preventDefault();
+    const g = group();
+    const exp = buildExpense();
+    const err = L.validateExpense(exp);
+    if (err) { $('#exError').textContent = err; return; }
+    const idx = g.expenses.findIndex((e) => e.id === exp.id);
+    if (idx >= 0) {
+      exp.createdAt = g.expenses[idx].createdAt;
+      g.expenses[idx] = exp;
+    } else {
+      exp.createdAt = Date.now();
+      g.expenses.push(exp);
+    }
+    save();
+    $('#expenseDialog').close();
+    render();
+    toast(idx >= 0 ? 'Spesa aggiornata' : 'Spesa aggiunta');
+  }
+
+  // ---------- Dialog rimborso ----------
+  function openSettle(t) {
+    const g = group();
+    if (g.people.length < 2) return toast('Servono almeno due persone.');
+    const opts = g.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+    $('#stFrom').innerHTML = opts;
+    $('#stTo').innerHTML = opts;
+    $('#stFrom').value = t ? t.from : g.people[0].id;
+    $('#stTo').value = t ? t.to : g.people[1].id;
+    $('#stAmount').value = t ? centsToInput(t.amount) : '';
+    $('#stDate').value = today();
+    $('#stError').textContent = '';
+    $('#settleDialog').showModal();
+  }
+
+  function saveSettle(ev) {
+    ev.preventDefault();
+    const from = $('#stFrom').value, to = $('#stTo').value;
+    const amount = L.parseAmount($('#stAmount').value);
+    if (from === to) return ($('#stError').textContent = 'Scegli due persone diverse.');
+    if (!(amount > 0)) return ($('#stError').textContent = 'Importo non valido.');
+    group().settlements.push({ id: uid(), from, to, amount, date: $('#stDate').value || today() });
+    save();
+    $('#settleDialog').close();
+    render();
+    toast('Rimborso registrato');
+  }
+
+  // ---------- Import / export ----------
+  function download(name, content, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gruppo'; }
+
+  function exportCsv() {
+    const g = group();
+    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const head = ['Data', 'Descrizione', 'Tipologia', 'Importo', 'Pagato da', 'Divisione', ...g.people.map((p) => `Quota ${p.name}`), 'Note'];
+    const rows = [...g.expenses].sort((a, b) => a.date.localeCompare(b.date)).map((e) => {
+      const { owed } = L.computeOwed(e);
+      const payers = Object.entries(e.paidBy).map(([id, c]) => `${personName(id)} ${centsToInput(c)}`).join('; ');
+      return [e.date, e.description, category(e.category).name, centsToInput(e.amount), payers, L.SPLIT_MODES[e.split.mode],
+        ...g.people.map((p) => centsToInput(owed[p.id] || 0)), e.notes || ''].map(q).join(';');
+    });
+    download(`spese-${slug(g.name)}.csv`, '\ufeff' + [head.map(q).join(';'), ...rows].join('\n'), 'text/csv');
+  }
+
+  function importJson(file) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const data = JSON.parse(r.result);
+        if (data && Array.isArray(data.groups)) {
+          if (!confirm('Sostituire TUTTI i dati con il backup?')) return;
+          state = data;
+          if (!state.groups.some((g) => g.id === state.activeGroupId)) state.activeGroupId = state.groups[0].id;
+        } else if (data && Array.isArray(data.people) && Array.isArray(data.expenses)) {
+          data.id = uid();
+          data.categories = data.categories || L.DEFAULT_CATEGORIES.map((c) => ({ ...c }));
+          data.settlements = data.settlements || [];
+          state.groups.push(data);
+          state.activeGroupId = data.id;
+        } else throw new Error('formato');
+        save(); render(); toast('Backup importato');
+      } catch (e) { toast('File non valido.'); }
+    };
+    r.readAsText(file);
+  }
+
+  // ---------- Navigazione ----------
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    $('#addExpenseBtn').hidden = name === 'persone';
+  }
+
+  // ---------- Eventi ----------
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  ['#searchInput', '#filterCategory', '#filterPerson'].forEach((s) => $(s).addEventListener('input', renderExpenses));
+  $('#simplifyToggle').addEventListener('change', renderBalances);
+
+  $('#addExpenseBtn').addEventListener('click', () => {
+    if (document.querySelector('#tab-saldi.active')) openSettle();
+    else openExpense(null);
+  });
+  $('#expenseList').addEventListener('click', (e) => {
+    const li = e.target.closest('li[data-id]');
+    if (li) openExpense(group().expenses.find((x) => x.id === li.dataset.id));
+  });
+
+  $('#exCategory').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cat]');
+    if (b) { draft.category = b.dataset.cat; renderDraft(); }
+  });
+  $('#payerModeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    draft.payerMode = b.dataset.mode;
+    if (draft.payerMode === 'multi' && !Object.values(draft.multi).some((v) => v)) {
+      draft.multi[draft.payer] = $('#exAmount').value;
+      $('#multiPayers').innerHTML = '';
+    }
+    renderDraft();
+  });
+  $('#exPayer').addEventListener('change', (e) => { draft.payer = e.target.value; });
+  $('#splitModeSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mode]');
+    if (!b) return;
+    draft.splitMode = b.dataset.mode;
+    // Precompila valori sensati passando a percentuali/esatti
+    const incl = group().people.filter((p) => draft.included[p.id]);
+    const m = draft.splitMode;
+    if ((m === 'percent' || m === 'exact') && incl.length && !incl.some((p) => draft.inputs[m][p.id])) {
+      const total = m === 'percent' ? 10000 : amountCents();
+      const w = {};
+      incl.forEach((p) => (w[p.id] = 1));
+      const parts = L.distribute(total, w);
+      incl.forEach((p) => (draft.inputs[m][p.id] = centsToInput(parts[p.id] || 0)));
+    }
+    renderDraft();
+  });
+  $('#selectAll').addEventListener('click', () => { group().people.forEach((p) => (draft.included[p.id] = true)); renderDraft(); });
+  $('#selectNone').addEventListener('click', () => { group().people.forEach((p) => (draft.included[p.id] = false)); renderDraft(); });
+  $('#exAmount').addEventListener('input', () => updateCalcs());
+  $('#expenseForm').addEventListener('submit', saveExpense);
+  $('#deleteExpenseBtn').addEventListener('click', () => {
+    if (!confirm('Eliminare questa spesa?')) return;
+    const g = group();
+    g.expenses = g.expenses.filter((e) => e.id !== draft.id);
+    save();
+    $('#expenseDialog').close();
+    render();
+    toast('Spesa eliminata');
+  });
+  $('#expenseDialog').addEventListener('close', () => { $('#multiPayers').innerHTML = ''; });
+
+  $('#settleForm').addEventListener('submit', saveSettle);
+
+  $('#addPersonForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const g = group();
+    const name = $('#personName').value.trim();
+    if (!name) return;
+    if (g.people.length >= L.MAX_PEOPLE) return toast(`Massimo ${L.MAX_PEOPLE} persone per gruppo.`);
+    if (g.people.some((p) => p.name.toLowerCase() === name.toLowerCase())) return toast('Nome già presente.');
+    const used = new Set(g.people.map((p) => p.color));
+    const color = COLORS.find((c) => !used.has(c)) || COLORS[g.people.length % COLORS.length];
+    g.people.push({ id: uid(), name: name.slice(0, 30), color });
+    $('#personName').value = '';
+    save(); render();
+    $('#personName').focus();
+  });
+
+  $('#addCategoryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const g = group();
+    const name = $('#categoryName').value.trim();
+    if (!name) return;
+    if (g.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) return toast('Tipologia già presente.');
+    g.categories.push({ id: uid(), name: name.slice(0, 30), icon: $('#categoryIcon').value.trim() || '🏷️' });
+    $('#categoryName').value = '';
+    $('#categoryIcon').value = '';
+    save(); render();
+  });
+
+  $('#exportJson').addEventListener('click', () =>
+    download(`nota-spese-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'));
+  $('#importJson').addEventListener('change', (e) => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
+  $('#exportCsv').addEventListener('click', exportCsv);
+
+  $('#groupSelect').addEventListener('change', (e) => { state.activeGroupId = e.target.value; save(); render(); });
+  $('#groupMenuBtn').addEventListener('click', () => { $('#groupName').value = group().name; $('#groupDialog').showModal(); });
+  $('#renameGroup').addEventListener('click', () => {
+    const n = $('#groupName').value.trim();
+    if (!n) return;
+    group().name = n.slice(0, 40);
+    save(); render(); $('#groupDialog').close(); toast('Gruppo rinominato');
+  });
+  $('#newGroup').addEventListener('click', () => {
+    const n = prompt('Nome del nuovo gruppo', 'Nuovo gruppo');
+    if (!n || !n.trim()) return;
+    const g = newGroup(n.trim().slice(0, 40));
+    state.groups.push(g);
+    state.activeGroupId = g.id;
+    save(); render(); $('#groupDialog').close(); switchTab('persone');
+  });
+  $('#deleteGroup').addEventListener('click', () => {
+    if (!confirm(`Eliminare il gruppo "${group().name}" con tutte le sue spese?`)) return;
+    state.groups = state.groups.filter((g) => g.id !== state.activeGroupId);
+    if (!state.groups.length) state.groups.push(newGroup('Il mio gruppo'));
+    state.activeGroupId = state.groups[0].id;
+    save(); render(); $('#groupDialog').close();
+  });
+
+  render();
+  if (!group().people.length) switchTab('persone');
+})();

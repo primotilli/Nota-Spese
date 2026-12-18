@@ -1,0 +1,9 @@
+{
+  "name": "nota-spese",
+  "version": "1.0.0",
+  "description": "Gestione spese di gruppo con calcolo dei dare/avere (stile Splitwise)",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
