@@ -18,8 +18,9 @@ Nessuna installazione: apri `index.html` nel browser. I dati restano salvati sul
   - *semplificata* (numero minimo di pagamenti per azzerare tutto il gruppo)
   - oppure *diretta* tra ogni coppia di persone
 - **Rimborsi**: registra i pagamenti tra persone (pulsante "Salda" già precompilato).
+- **Foto delle ricevute**: fino a 5 per spesa, scattate o scelte dalla galleria. Vengono ridotte automaticamente (max 1600 px, JPEG) e salvate nel browser (IndexedDB); si aprono a tutto schermo con un tocco.
 - **Statistiche** per tipologia e per persona; filtri e ricerca nell'elenco spese.
-- Esporta/importa backup JSON ed esporta le spese in CSV (apribile con Excel).
+- Esporta/importa backup JSON (comprese le foto) ed esporta le spese in CSV (apribile con Excel).
 
 ## Correttezza dei calcoli
 

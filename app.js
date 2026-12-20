@@ -56,6 +56,85 @@
     toast._t = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
+  // ---------- Foto ricevute (IndexedDB: troppo grandi per localStorage) ----------
+  const MAX_PHOTOS = 5;
+  const Photos = (() => {
+    const mem = new Map(); // ripiego se IndexedDB non è disponibile
+    let dbp = null;
+    function db() {
+      if (!dbp) dbp = new Promise((res) => {
+        try {
+          const r = indexedDB.open('nota-spese-foto', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('photos');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(null);
+        } catch (e) { res(null); }
+      });
+      return dbp;
+    }
+    async function tx(mode, fn) {
+      const d = await db();
+      if (!d) {
+        const o = fn(null);
+        return o && typeof o === 'object' && 'result' in o ? o.result : undefined;
+      }
+      return new Promise((res, rej) => {
+        const t = d.transaction('photos', mode);
+        const out = fn(t.objectStore('photos'));
+        t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
+        t.onerror = () => rej(t.error);
+      });
+    }
+    return {
+      persistent: async () => !!(await db()),
+      put: (id, data) => tx('readwrite', (st) => (st ? st.put(data, id) : mem.set(id, data))),
+      get: (id) => tx('readonly', (st) => (st ? st.get(id) : { result: mem.get(id) })),
+      del: (id) => tx('readwrite', (st) => (st ? st.delete(id) : mem.delete(id))),
+      keys: () => tx('readonly', (st) => (st ? st.getAllKeys() : { result: [...mem.keys()] })),
+    };
+  })();
+  const thumbCache = new Map();
+  async function photoUrl(id) {
+    if (!thumbCache.has(id)) thumbCache.set(id, await Photos.get(id));
+    return thumbCache.get(id);
+  }
+
+  /** Riduce la foto (max 1600px, JPEG) per occupare poco spazio. */
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1600;
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k);
+        c.height = Math.round(img.naturalHeight * k);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('immagine')); };
+      img.src = url;
+    });
+  }
+
+  const usedPhotoIds = () => new Set(state.groups.flatMap((g) => g.expenses.flatMap((e) => e.receipts || [])));
+
+  /** Elimina le foto non più collegate ad alcuna spesa. */
+  async function cleanupPhotos() {
+    try {
+      const keys = (await Photos.keys()) || [];
+      const used = usedPhotoIds();
+      // non toccare le foto di una spesa in corso di modifica
+      if (draft && $('#expenseDialog').open) draft.receipts.forEach((id) => used.add(id));
+      for (const k of keys) if (!used.has(k)) { await Photos.del(k); thumbCache.delete(k); }
+    } catch (e) { /* non bloccante */ }
+  }
+
   function avatar(p) {
     const initials = (p ? p.name : '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const i = p ? group().people.indexOf(p) : -1;
@@ -173,7 +252,7 @@
       html += `<li class="clickable" data-id="${e.id}" style="--c:${catColor(e.category)}">
         <span class="ico">${c.icon}</span>
         <div class="grow"><div class="title">${esc(e.description)}</div>
-          <div class="sub">${esc(c.name)} · pagato da ${esc(payerTxt)} · ${nPart} part. · ${L.SPLIT_MODES[e.split.mode]}</div></div>
+          <div class="sub">${e.receipts && e.receipts.length ? `<span class="clip" title="Ricevute allegate">📎 ${e.receipts.length}</span>` : ''}${esc(c.name)} · pagato da ${esc(payerTxt)} · ${nPart} part. · ${L.SPLIT_MODES[e.split.mode]}</div></div>
         <div class="amt">${money(e.amount)}${mine}</div></li>`;
     }
     ul.innerHTML = html;
@@ -349,6 +428,8 @@
     const payers = exp ? Object.keys(exp.paidBy).filter((id) => exp.paidBy[id] > 0) : [];
     draft = {
       id: exp ? exp.id : null,
+      receipts: exp && exp.receipts ? [...exp.receipts] : [],
+      saved: false,
       category: exp ? exp.category : g.categories[0].id,
       payerMode: payers.length > 1 ? 'multi' : 'single',
       payer: payers[0] || g.people[0].id,
@@ -374,6 +455,7 @@
     $('#exAmount').value = exp ? centsToInput(exp.amount) : '';
     $('#exDate').value = exp ? exp.date : today();
     $('#exNotes').value = exp ? exp.notes || '' : '';
+    renderReceipts();
     $('#deleteExpenseBtn').hidden = !editing;
     $('#exError').textContent = '';
 
@@ -429,6 +511,7 @@
       paidBy,
       split: { mode: draft.splitMode, values },
       notes: $('#exNotes').value.trim(),
+      receipts: [...draft.receipts],
     };
   }
 
@@ -528,6 +611,7 @@
       exp.createdAt = Date.now();
       g.expenses.push(exp);
     }
+    draft.saved = true;
     save();
     $('#expenseDialog').close();
     render();
@@ -598,6 +682,10 @@
         const data = JSON.parse(text);
         if (data && Array.isArray(data.groups)) {
           if (!(await confirmAsk('Ripristinare il backup?', 'Tutti i dati attuali verranno sostituiti.', 'Sostituisci'))) return;
+          const photos = data.photos || {};
+          delete data.photos;
+          for (const [id, d] of Object.entries(photos))
+            if (typeof d === 'string' && d.startsWith('data:image/')) { await Photos.put(id, d); thumbCache.set(id, d); }
           state = data;
           if (!state.groups.some((g) => g.id === state.activeGroupId)) state.activeGroupId = state.groups[0].id;
         } else if (data && Array.isArray(data.people) && Array.isArray(data.expenses)) {
@@ -607,7 +695,7 @@
           state.groups.push(data);
           state.activeGroupId = data.id;
         } else throw new Error('formato');
-        save(); render(); toast('Backup importato');
+        save(); render(); cleanupPhotos(); toast('Backup importato');
       } catch (e) { toast('Backup non valido.'); }
   }
 
@@ -672,12 +760,93 @@
     if (!(await confirmAsk('Eliminare la spesa?', 'L\'operazione non si può annullare.'))) return;
     const g = group();
     g.expenses = g.expenses.filter((e) => e.id !== draft.id);
+    draft.receipts = [];
     save();
     $('#expenseDialog').close();
     render();
     toast('Spesa eliminata');
   });
-  $('#expenseDialog').addEventListener('close', () => { $('#multiPayers').innerHTML = ''; });
+  $('#expenseDialog').addEventListener('close', () => {
+    $('#multiPayers').innerHTML = '';
+    cleanupPhotos(); // rimuove le foto aggiunte a una spesa annullata o tolte da una spesa
+  });
+
+  // ---------- Ricevute nel dialog ----------
+  async function renderReceipts() {
+    const box = $('#exReceipts');
+    const ids = [...draft.receipts];
+    box.innerHTML = ids.map((id, i) => `<div class="thumb" role="button" tabindex="0" data-view="${i}" aria-label="Apri ricevuta ${i + 1}">
+        <img data-photo="${esc(id)}" alt="" /><button type="button" class="del" data-rm="${esc(id)}" aria-label="Rimuovi foto">✕</button></div>`).join('');
+    const full = ids.length >= MAX_PHOTOS;
+    $('#exPhotoBtn').hidden = full;
+    $('#exPhotoHint').textContent = full ? `Hai raggiunto il massimo di ${MAX_PHOTOS} foto.` : 'Scatta una foto o scegline una dalla galleria (max 5 per spesa).';
+    for (const img of box.querySelectorAll('img[data-photo]')) {
+      const url = await photoUrl(img.dataset.photo);
+      if (url) img.src = url;
+    }
+  }
+
+  $('#exPhotoInput').addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (!files.length) return;
+    const btn = $('#exPhotoBtn');
+    btn.classList.add('busy');
+    let added = 0;
+    for (const f of files) {
+      if (draft.receipts.length >= MAX_PHOTOS) { toast(`Massimo ${MAX_PHOTOS} foto per spesa.`); break; }
+      try {
+        const data = await compressImage(f);
+        const id = 'ph_' + uid();
+        await Photos.put(id, data);
+        thumbCache.set(id, data);
+        draft.receipts.push(id);
+        added++;
+      } catch (err) { toast('Impossibile leggere questa immagine.'); }
+    }
+    btn.classList.remove('busy');
+    if (added && !(await Photos.persistent())) toast('Attenzione: qui le foto non restano salvate dopo la chiusura.');
+    renderReceipts();
+  });
+
+  $('#exReceipts').addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) {
+      draft.receipts = draft.receipts.filter((id) => id !== rm.dataset.rm);
+      renderReceipts();
+      return;
+    }
+    const t = e.target.closest('[data-view]');
+    if (t) openPhotos(draft.receipts, Number(t.dataset.view));
+  });
+  $('#exReceipts').addEventListener('keydown', (e) => {
+    const t = e.target.closest('[data-view]');
+    if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPhotos(draft.receipts, Number(t.dataset.view)); }
+  });
+
+  // ---------- Visualizzatore ----------
+  let viewer = { ids: [], i: 0 };
+  async function showPhoto() {
+    const { ids, i } = viewer;
+    $('#photoImg').src = (await photoUrl(ids[i])) || '';
+    $('#photoCount').textContent = `${i + 1} / ${ids.length}`;
+    $('#photoPrev').disabled = i === 0;
+    $('#photoNext').disabled = i === ids.length - 1;
+    $('#photoPrev').hidden = $('#photoNext').hidden = ids.length < 2;
+  }
+  function openPhotos(ids, i) {
+    viewer = { ids: [...ids], i };
+    $('#photoTitle').textContent = $('#exDesc').value.trim() || 'Ricevuta';
+    showPhoto();
+    $('#photoDialog').showModal();
+  }
+  $('#photoClose').addEventListener('click', () => $('#photoDialog').close());
+  $('#photoPrev').addEventListener('click', () => { if (viewer.i > 0) { viewer.i--; showPhoto(); } });
+  $('#photoNext').addEventListener('click', () => { if (viewer.i < viewer.ids.length - 1) { viewer.i++; showPhoto(); } });
+  $('#photoDialog').addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') $('#photoPrev').click();
+    if (e.key === 'ArrowRight') $('#photoNext').click();
+  });
 
   $('#settleForm').addEventListener('submit', saveSettle);
 
@@ -708,8 +877,14 @@
     save(); render();
   });
 
-  $('#exportJson').addEventListener('click', () =>
-    download(`nota-spese-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'));
+  $('#exportJson').addEventListener('click', async () => {
+    const photos = {};
+    for (const id of usedPhotoIds()) {
+      const d = await photoUrl(id);
+      if (d) photos[id] = d;
+    }
+    download(`nota-spese-backup-${today()}.json`, JSON.stringify({ ...state, photos }), 'application/json');
+  });
   $('#importJson').addEventListener('change', (e) => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
   $('#exportCsv').addEventListener('click', () => download(`spese-${slug(group().name)}.csv`, '\ufeff' + exportCsv(), 'text/csv'));
   $('#copyJson').addEventListener('click', () => copyText(JSON.stringify(state), 'Backup'));
@@ -742,8 +917,10 @@
     if (!state.groups.length) state.groups.push(newGroup('Il mio gruppo'));
     state.activeGroupId = state.groups[0].id;
     save(); render(); $('#groupDialog').close();
+    cleanupPhotos();
   });
 
   render();
+  cleanupPhotos();
   if (!group().people.length) switchTab('persone');
 })();

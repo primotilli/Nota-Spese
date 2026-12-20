@@ -267,3 +267,27 @@ tr:last-child td { border-bottom: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Ricevute ---------- */
+.receipts-box legend { background: var(--lime); }
+.receipts { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0.5rem; margin: 0.3rem 0 0.6rem; }
+.receipts:empty { display: none; }
+.thumb {
+  position: relative; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 12px; overflow: hidden;
+  background: var(--card); box-shadow: 2px 2px 0 var(--line); cursor: zoom-in; padding: 0;
+}
+.thumb:nth-child(odd) { transform: rotate(-2deg); }
+.thumb:nth-child(even) { transform: rotate(2deg); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .del {
+  position: absolute; top: 3px; right: 3px; width: 28px; height: 28px; border-radius: 50%;
+  border: 2px solid #2a1f45; background: var(--coral); color: #2a1f45; font-weight: 800; cursor: pointer;
+  display: grid; place-items: center; font-size: 0.8rem; line-height: 1;
+}
+.photo-btn { background: var(--yellow); color: #2a1f45; }
+.photo-btn.busy { opacity: 0.6; pointer-events: none; }
+.clip { display: inline-block; background: var(--yellow); color: #2a1f45; border: 1.5px solid var(--line); border-radius: 999px; font-size: 0.75rem; font-weight: 800; padding: 0 0.4rem; margin-right: 0.25rem; }
+.photo-dialog { width: min(760px, 96vw); }
+.photo-view { background: #1a1430; display: grid; place-items: center; max-height: 72vh; overflow: auto; }
+.photo-view img { max-width: 100%; max-height: 72vh; display: block; }
+.photo-count { text-align: center; align-self: center; font-weight: 800; }

@@ -86,7 +86,7 @@
         <button class="btn" id="copyJson">📋 Copia backup</button>
         <button class="btn" id="pasteJson">📥 Incolla backup</button>
       </div>
-      <p class="hint">Se il download non parte (ad es. dentro un'altra app), usa "Copia backup" e incolla il testo dove vuoi conservarlo.</p>
+      <p class="hint">Il backup JSON scaricato contiene anche le foto delle ricevute. Se il download non parte (ad es. dentro un'altra app), usa "Copia backup": copia i dati ma non le foto.</p>
     </section>
 
     <!-- STATISTICHE -->
@@ -136,6 +136,13 @@
           </div>
           <div id="splitRows" class="split-rows"></div>
           <p class="calc" id="splitCalc"></p>
+        </fieldset>
+
+        <fieldset class="receipts-box">
+          <legend>Ricevute</legend>
+          <div class="receipts" id="exReceipts"></div>
+          <label class="btn photo-btn" id="exPhotoBtn">📷 Aggiungi foto<input type="file" id="exPhotoInput" accept="image/*" multiple hidden /></label>
+          <p class="hint" id="exPhotoHint">Scatta una foto o scegline una dalla galleria (max 5 per spesa).</p>
         </fieldset>
 
         <label>Note<textarea id="exNotes" rows="2" maxlength="300"></textarea></label>
@@ -192,6 +199,20 @@
         </div>
       </div>
     </form>
+  </dialog>
+
+  <!-- VISUALIZZATORE RICEVUTA -->
+  <dialog id="photoDialog" class="photo-dialog">
+    <header class="dlg-head">
+      <h3 id="photoTitle">Ricevuta</h3>
+      <button type="button" class="icon-btn" id="photoClose" aria-label="Chiudi">✕</button>
+    </header>
+    <div class="photo-view"><img id="photoImg" alt="Foto della ricevuta" /></div>
+    <footer class="dlg-foot">
+      <button type="button" class="btn" id="photoPrev" aria-label="Foto precedente">←</button>
+      <span class="spacer photo-count" id="photoCount"></span>
+      <button type="button" class="btn" id="photoNext" aria-label="Foto successiva">→</button>
+    </footer>
   </dialog>
 
   <!-- DIALOG GENERICO (conferme e testo) -->
