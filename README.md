@@ -24,6 +24,16 @@ Nessuna installazione: apri `index.html` nel browser. I dati restano salvati sul
 - **Statistiche** per tipologia e per persona; filtri e ricerca nell'elenco spese.
 - Esporta/importa backup JSON (comprese le foto) ed esporta le spese in CSV (apribile con Excel).
 
+## Installare come app (PWA)
+
+Split your Bills è una Progressive Web App: messa su un sito **https** (GitHub Pages, Netlify, …) si può installare sul telefono e funziona anche offline.
+
+- **Android / Chrome**: compare la scheda "Installa Split your Bills" con il pulsante **Installa**.
+- **iPhone / Safari**: tocca **Condividi** e poi **Aggiungi alla schermata Home** (l'app mostra le istruzioni).
+
+Ad ogni nuova versione aumenta `VERSION` in `sw.js`, così i telefoni scaricano i file aggiornati.
+L'installazione e l'uso offline non funzionano aprendo `index.html` come file o dentro un riquadro (ad es. la pagina di claude.ai).
+
 ## Correttezza dei calcoli
 
 Tutti gli importi sono gestiti in centesimi interi. Le divisioni usano il metodo dei resti maggiori, così la somma delle quote è sempre esattamente uguale al totale (es. 10 € in 3 = 3,33 + 3,33 + 3,34) e la somma dei saldi del gruppo è sempre zero.
@@ -31,6 +41,7 @@ Tutti gli importi sono gestiti in centesimi interi. Le divisioni usano il metodo
 ## Struttura
 
 - `index.html`, `styles.css`, `app.js` – interfaccia
+- `manifest.webmanifest`, `sw.js`, `icon.svg`, `icons/` – app installabile e icone
 - `i18n.js` – traduzioni (stesse chiavi in tutte le lingue, verificate dai test)
 - `logic.js` – calcoli (divisione, saldi, semplificazione debiti), senza dipendenze
 - `test/` – test (`npm test`, richiede Node 18+)

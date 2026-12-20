@@ -311,3 +311,15 @@ tr:last-child td { border-bottom: none; }
 .lang-list button.active { background: var(--teal); color: #2a1f45; box-shadow: var(--sticker); }
 @media (max-width: 420px) { .tab { padding: 0.4rem 0.65rem; font-size: 0.9rem; } .tabs { gap: 0.3rem; } }
 #transferList .title, #settlementList .title { white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- Invito a installare l'app ---------- */
+.install-card {
+  display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem; padding: 0.8rem 0.9rem;
+  background: var(--blue); color: #2a1f45; border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--sticker);
+}
+.install-card img { width: 48px; height: 48px; border-radius: 12px; border: 2px solid #2a1f45; flex: none; }
+.install-card .title { font: 700 1.05rem/1.2 var(--head); white-space: normal; }
+.install-text { font-size: 0.92rem; font-weight: 600; }
+.install-actions { display: flex; align-items: center; gap: 0.8rem; margin-left: auto; }
+.install-actions .btn { background: var(--yellow); }
+.install-actions .link { color: #2a1f45; text-decoration-color: #2a1f45; }

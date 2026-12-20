@@ -83,6 +83,12 @@
     'err.paidSum': 'I pagamenti sommano a {sum} invece di {total}.', 'err.noParticipants': 'Seleziona almeno un partecipante.',
     'err.percentSum': 'Le percentuali sommano a {sum}% invece di 100%.', 'err.exactSum': 'Gli importi sommano a {sum} invece di {total}.',
     'err.unknownMode': 'Modalità di divisione sconosciuta.',
+    'pwa.title': 'Installa Split your Bills',
+    'pwa.textAndroid': "Aggiungila alla schermata Home: si apre come un'app e funziona anche senza internet.",
+    'pwa.textIos': 'Tocca Condividi ⬆️ in basso e poi «Aggiungi alla schermata Home».',
+    'pwa.install': 'Installa',
+    'pwa.dismiss': 'Non ora',
+    'pwa.installed': 'App installata! 🎉',
   };
 
   S.en = {
@@ -153,6 +159,12 @@
     'err.paidSum': 'Payments add up to {sum} instead of {total}.', 'err.noParticipants': 'Select at least one person.',
     'err.percentSum': 'Percentages add up to {sum}% instead of 100%.', 'err.exactSum': 'Amounts add up to {sum} instead of {total}.',
     'err.unknownMode': 'Unknown split mode.',
+    'pwa.title': 'Install Split your Bills',
+    'pwa.textAndroid': 'Add it to your home screen: it opens like an app and works offline too.',
+    'pwa.textIos': 'Tap Share ⬆️ and then “Add to Home Screen”.',
+    'pwa.install': 'Install',
+    'pwa.dismiss': 'Not now',
+    'pwa.installed': 'App installed! 🎉',
   };
 
   S.es = {
@@ -223,6 +235,12 @@
     'err.paidSum': 'Los pagos suman {sum} en vez de {total}.', 'err.noParticipants': 'Selecciona al menos un participante.',
     'err.percentSum': 'Los porcentajes suman {sum}% en vez de 100%.', 'err.exactSum': 'Los importes suman {sum} en vez de {total}.',
     'err.unknownMode': 'Modo de división desconocido.',
+    'pwa.title': 'Instala Split your Bills',
+    'pwa.textAndroid': 'Añádela a la pantalla de inicio: se abre como una app y funciona también sin internet.',
+    'pwa.textIos': 'Toca Compartir ⬆️ y luego «Añadir a pantalla de inicio».',
+    'pwa.install': 'Instalar',
+    'pwa.dismiss': 'Ahora no',
+    'pwa.installed': '¡App instalada! 🎉',
   };
 
   S.fr = {
@@ -293,6 +311,12 @@
     'err.paidSum': 'Les paiements totalisent {sum} au lieu de {total}.', 'err.noParticipants': 'Sélectionnez au moins un participant.',
     'err.percentSum': 'Les pourcentages totalisent {sum} % au lieu de 100 %.', 'err.exactSum': 'Les montants totalisent {sum} au lieu de {total}.',
     'err.unknownMode': 'Mode de partage inconnu.',
+    'pwa.title': 'Installez Split your Bills',
+    'pwa.textAndroid': "Ajoutez-la à l'écran d'accueil : elle s'ouvre comme une app et marche aussi hors ligne.",
+    'pwa.textIos': "Touchez Partager ⬆️ puis « Sur l'écran d'accueil ».",
+    'pwa.install': 'Installer',
+    'pwa.dismiss': 'Plus tard',
+    'pwa.installed': 'App installée ! 🎉',
   };
 
   S.de = {
@@ -363,6 +387,12 @@
     'err.paidSum': 'Die Zahlungen ergeben {sum} statt {total}.', 'err.noParticipants': 'Wähle mindestens einen Teilnehmer.',
     'err.percentSum': 'Die Prozente ergeben {sum} % statt 100 %.', 'err.exactSum': 'Die Beträge ergeben {sum} statt {total}.',
     'err.unknownMode': 'Unbekannte Aufteilungsart.',
+    'pwa.title': 'Split your Bills installieren',
+    'pwa.textAndroid': 'Leg sie auf den Home-Bildschirm: Sie öffnet sich wie eine App und funktioniert auch offline.',
+    'pwa.textIos': 'Tippe auf Teilen ⬆️ und dann auf „Zum Home-Bildschirm“.',
+    'pwa.install': 'Installieren',
+    'pwa.dismiss': 'Nicht jetzt',
+    'pwa.installed': 'App installiert! 🎉',
   };
 
   S.pt = {
@@ -433,6 +463,12 @@
     'err.paidSum': 'Os pagamentos somam {sum} em vez de {total}.', 'err.noParticipants': 'Selecione pelo menos um participante.',
     'err.percentSum': 'As percentagens somam {sum}% em vez de 100%.', 'err.exactSum': 'Os valores somam {sum} em vez de {total}.',
     'err.unknownMode': 'Modo de divisão desconhecido.',
+    'pwa.title': 'Instale o Split your Bills',
+    'pwa.textAndroid': 'Adicione ao ecrã principal: abre como uma app e funciona também sem internet.',
+    'pwa.textIos': 'Toque em Partilhar ⬆️ e depois em «Adicionar ao ecrã principal».',
+    'pwa.install': 'Instalar',
+    'pwa.dismiss': 'Agora não',
+    'pwa.installed': 'App instalada! 🎉',
   };
 
   S.zh = {
@@ -503,6 +539,12 @@
     'err.paidSum': '付款合计为 {sum}，而不是 {total}。', 'err.noParticipants': '请至少选择一位参与者。',
     'err.percentSum': '百分比合计为 {sum}%，而不是 100%。', 'err.exactSum': '金额合计为 {sum}，而不是 {total}。',
     'err.unknownMode': '未知的分摊方式。',
+    'pwa.title': '安装 Split your Bills',
+    'pwa.textAndroid': '添加到主屏幕：像应用一样打开，离线也能用。',
+    'pwa.textIos': '点击分享 ⬆️，然后选择“添加到主屏幕”。',
+    'pwa.install': '安装',
+    'pwa.dismiss': '以后再说',
+    'pwa.installed': '应用已安装！🎉',
   };
 
   S.ja = {
@@ -573,6 +615,12 @@
     'err.paidSum': '支払いの合計が {total} ではなく {sum} です。', 'err.noParticipants': '参加者を 1 人以上選んでください。',
     'err.percentSum': '割合の合計が 100% ではなく {sum}% です。', 'err.exactSum': '金額の合計が {total} ではなく {sum} です。',
     'err.unknownMode': '不明な割り方です。',
+    'pwa.title': 'Split your Bills をインストール',
+    'pwa.textAndroid': 'ホーム画面に追加すると、アプリのように開けてオフラインでも使えます。',
+    'pwa.textIos': '共有 ⬆️ をタップして「ホーム画面に追加」を選んでください。',
+    'pwa.install': 'インストール',
+    'pwa.dismiss': '今はしない',
+    'pwa.installed': 'インストールしました！🎉',
   };
 
   function pick(code) {

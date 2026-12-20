@@ -9,6 +9,11 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Split Bills" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" />
@@ -34,6 +39,17 @@
   <main id="main">
     <!-- SPESE -->
     <section id="tab-spese" class="panel active">
+      <div class="install-card" id="installCard" hidden>
+        <img src="icon.svg" alt="" width="48" height="48" />
+        <div class="grow">
+          <div class="title" data-i18n="pwa.title"></div>
+          <div class="install-text" id="installText"></div>
+        </div>
+        <div class="install-actions">
+          <button type="button" class="btn primary" id="installBtn" data-i18n="pwa.install"></button>
+          <button type="button" class="link" id="installDismiss" data-i18n="pwa.dismiss"></button>
+        </div>
+      </div>
       <div class="summary-cards" id="summaryCards"></div>
       <div class="toolbar">
         <input type="search" id="searchInput" data-i18n-ph="search.ph" data-i18n-aria="search.aria" />

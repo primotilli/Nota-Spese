@@ -978,11 +978,59 @@
     try { localStorage.setItem(LANG_KEY, lang); } catch (err) { /* resta solo per questa visita */ }
     applyStatic();
     render();
+    renderInstall();
     $('#langDialog').close();
   });
 
+  // ---------- App installabile (PWA) ----------
+  const DISMISS_KEY = 'syb-install-dismissed';
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let installEvent = null; // evento beforeinstallprompt (Chrome, Edge, Samsung Internet su Android)
+  function renderInstall() {
+    const card = $('#installCard');
+    const canPrompt = !!installEvent;
+    const ios = isIos() && !canPrompt;
+    let framed = true;
+    try { framed = window.self !== window.top; } catch (e) { /* riquadro di un altro sito */ }
+    // dentro un riquadro (es. la pagina di claude.ai) l'installazione salverebbe il sito ospite, non l'app
+    const show = !framed && !isStandalone() && !lsGet(DISMISS_KEY) && (canPrompt || ios) && /^https?:$/.test(location.protocol);
+    card.hidden = !show;
+    if (!show) return;
+    $('#installText').textContent = t(ios ? 'pwa.textIos' : 'pwa.textAndroid');
+    $('#installBtn').hidden = !canPrompt;
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installEvent = e;
+    renderInstall();
+  });
+  window.addEventListener('appinstalled', () => {
+    installEvent = null;
+    renderInstall();
+    toast(t('pwa.installed'));
+  });
+  $('#installBtn').addEventListener('click', async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) { /* nessuna scelta */ }
+    installEvent = null;
+    renderInstall();
+  });
+  $('#installDismiss').addEventListener('click', () => {
+    try { localStorage.setItem(DISMISS_KEY, '1'); } catch (e) { /* solo per questa visita */ }
+    $('#installCard').hidden = true;
+  });
+  // Il service worker funziona solo su un sito vero (https o localhost), non da file né dentro claude.ai
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* ambiente che non lo consente */ });
+    });
+  }
+
   applyStatic();
   render();
+  renderInstall();
   cleanupPhotos();
   if (!group().people.length) switchTab('persone');
 })();
