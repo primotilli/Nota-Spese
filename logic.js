@@ -1,5 +1,5 @@
 /*
- * Nota Spese – logica di calcolo (pura, senza DOM).
+ * Split your Bills – logica di calcolo (pura, senza DOM).
  * Tutti gli importi sono gestiti in CENTESIMI (interi) per evitare errori di arrotondamento.
  */
 (function (root) {
@@ -81,14 +81,14 @@
    *  - exact:   values[id] = centesimi
    *  - percent: values[id] = percentuale (es. 33.33)
    *  - shares:  values[id] = peso (es. 2)
-   * Ritorna { owed: {id: cents}, error: string|null }
+   * Ritorna { owed: {id: cents}, error: codice|null, params } (il testo lo traduce l'interfaccia)
    */
   function computeOwed(expense) {
     const total = expense.amount;
     const { mode, values } = expense.split;
     const v = values || {};
     const active = Object.keys(v).filter((id) => Number(v[id]) > 0);
-    if (!active.length) return { owed: {}, error: 'Seleziona almeno un partecipante.' };
+    if (!active.length) return { owed: {}, error: 'noParticipants' };
 
     if (mode === 'equal') {
       const w = {};
@@ -103,7 +103,7 @@
     if (mode === 'percent') {
       const sum = active.reduce((a, id) => a + Number(v[id]), 0);
       if (Math.abs(sum - 100) > 0.01)
-        return { owed: {}, error: `Le percentuali sommano a ${sum.toFixed(2)}% invece di 100%.` };
+        return { owed: {}, error: 'percentSum', params: { sum } };
       const w = {};
       active.forEach((id) => (w[id] = Number(v[id])));
       return { owed: distribute(total, w), error: null };
@@ -111,33 +111,33 @@
     if (mode === 'exact') {
       const sum = active.reduce((a, id) => a + Math.round(Number(v[id])), 0);
       if (sum !== total)
-        return {
-          owed: {},
-          error: `Gli importi sommano a ${formatMoney(sum)} invece di ${formatMoney(total)}.`,
-        };
+        return { owed: {}, error: 'exactSum', params: { sum, total } };
       const owed = {};
       active.forEach((id) => (owed[id] = Math.round(Number(v[id]))));
       return { owed, error: null };
     }
-    return { owed: {}, error: 'Modalità di divisione sconosciuta.' };
+    return { owed: {}, error: 'unknownMode' };
   }
 
-  /** Verifica che i pagatori coprano esattamente il totale. paidBy = { personId: cents } */
+  /**
+   * Verifica che i pagatori coprano esattamente il totale. paidBy = { personId: cents }
+   * Gli errori sono { code, params } e vengono tradotti dall'interfaccia.
+   */
   function validatePaidBy(expense) {
     const ids = Object.keys(expense.paidBy || {}).filter((id) => expense.paidBy[id] > 0);
-    if (!ids.length) return 'Indica chi ha pagato.';
+    if (!ids.length) return { code: 'noPayer' };
     const sum = ids.reduce((a, id) => a + expense.paidBy[id], 0);
-    if (sum !== expense.amount)
-      return `I pagamenti sommano a ${formatMoney(sum)} invece di ${formatMoney(expense.amount)}.`;
+    if (sum !== expense.amount) return { code: 'paidSum', params: { sum, total: expense.amount } };
     return null;
   }
 
   function validateExpense(expense) {
-    if (!expense.description || !expense.description.trim()) return 'Inserisci una descrizione.';
-    if (!Number.isFinite(expense.amount) || expense.amount <= 0) return 'Inserisci un importo valido.';
+    if (!expense.description || !expense.description.trim()) return { code: 'noDescription' };
+    if (!Number.isFinite(expense.amount) || expense.amount <= 0) return { code: 'badAmount' };
     const p = validatePaidBy(expense);
     if (p) return p;
-    return computeOwed(expense).error;
+    const r = computeOwed(expense);
+    return r.error ? { code: r.error, params: r.params } : null;
   }
 
   /**

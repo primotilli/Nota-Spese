@@ -99,3 +99,11 @@ test('stress: 10 persone, spese casuali, saldi sempre a somma zero', () => {
   const after = L.computeBalances(people, ex, t).balances;
   Object.values(after).forEach((v) => assert.strictEqual(v, 0));
 });
+
+test('validateExpense restituisce codici di errore traducibili', () => {
+  const base = { description: 'Cena', amount: 1000, paidBy: { a: 1000 }, split: { mode: 'equal', values: { a: 1 } } };
+  assert.strictEqual(L.validateExpense(base), null);
+  assert.deepStrictEqual(L.validateExpense({ ...base, description: ' ' }), { code: 'noDescription' });
+  assert.deepStrictEqual(L.validateExpense({ ...base, paidBy: { a: 900 } }), { code: 'paidSum', params: { sum: 900, total: 1000 } });
+  assert.strictEqual(L.validateExpense({ ...base, split: { mode: 'percent', values: { a: 90 } } }).code, 'percentSum');
+});

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Split your Bills</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#ffe27a"/>
+      <stop offset="1" stop-color="#ffc92e"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- persone sedute in cerchio attorno al tavolo -->
+  <g transform="rotate(30 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#ff6b6b" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#ffd9b0" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#5a3825"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(90 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#2ec4b6" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#f1c08f" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#2a1f45"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(150 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#4d96ff" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#c98d5f" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#e8a93a"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(210 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#ff8fd0" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#ffe0c2" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#b5462b"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(270 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#8ce36b" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#8d5a3b" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#3b2a1a"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <g transform="rotate(330 256 256)">
+    <path d="M200 176Q200 116 256 116Q312 116 312 176Z" fill="#b28dff" stroke="#2a1f45" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="256" cy="86" r="31" fill="#e8b48a" stroke="#2a1f45" stroke-width="9"/>
+    <path d="M226 84a30 30 0 0 1 60 0q-14-12-30-10t-30 10z" fill="#7a4a2a"/>
+    <circle cx="245" cy="91" r="4.5" fill="#2a1f45"/><circle cx="267" cy="91" r="4.5" fill="#2a1f45"/>
+    <path d="M246 102q10 8 20 0" stroke="#2a1f45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- tavolo con il simbolo dell'euro -->
+  <circle cx="266" cy="268" r="104" fill="#2a1f45"/>
+  <circle cx="256" cy="256" r="104" fill="#ff9f1c" stroke="#2a1f45" stroke-width="10"/>
+  <circle cx="256" cy="256" r="80" fill="#ffbf47" stroke="#2a1f45" stroke-width="6"/>
+  <path d="M190 222a76 76 0 0 1 44-42" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none" opacity=".8"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M298 210a56 56 0 1 0 0 92" stroke="#2a1f45" stroke-width="26"/>
+    <path d="M196 238h80M196 276h72" stroke="#2a1f45" stroke-width="20"/>
+    <path d="M298 210a56 56 0 1 0 0 92" stroke="#fff" stroke-width="11"/>
+    <path d="M196 238h80M196 276h72" stroke="#fff" stroke-width="7"/>
+  </g>
+</svg>

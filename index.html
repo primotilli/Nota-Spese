@@ -3,109 +3,136 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
-  <title>Nota Spese</title>
+  <meta name="theme-color" content="#ffd23f" />
+  <title>Split your Bills</title>
+  <meta name="claude:search" content="Split your Bills è un'app colorata, con un'icona di persone sedute attorno a un tavolo con il simbolo dell'euro, per dividere le spese di un gruppo fino a 10 persone, in stile Splitwise, in otto lingue. Si inseriscono spese per tipologia con foto delle ricevute, chi ha pagato e come dividerle (parti uguali, importi, percentuali, quote) e l'app calcola chi deve dare a chi con il minimo di pagamenti." />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Split Bills" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">💶 <span>Nota Spese</span></div>
+    <div class="brand"><img src="icon.svg" alt="" class="brand-icon" width="46" height="46" /><span>Split your Bills</span></div>
+    <button class="icon-btn lang-btn" id="langBtn" data-i18n-title="lang.title" data-i18n-aria="lang.title"><span id="langFlag">🌐</span></button>
     <div class="group-picker">
-      <select id="groupSelect" aria-label="Gruppo attivo"></select>
-      <button class="icon-btn" id="groupMenuBtn" title="Gestisci gruppi" aria-label="Gestisci gruppi">⋯</button>
+      <select id="groupSelect" data-i18n-aria="group.active"></select>
+      <button class="icon-btn" id="groupMenuBtn" data-i18n-title="group.manage" data-i18n-aria="group.manage">⋯</button>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="spese" role="tab">Spese</button>
-    <button class="tab" data-tab="saldi" role="tab">Saldi</button>
-    <button class="tab" data-tab="persone" role="tab">Persone</button>
-    <button class="tab" data-tab="statistiche" role="tab">Statistiche</button>
+    <button class="tab active" data-tab="spese" role="tab" data-i18n="tab.expenses"></button>
+    <button class="tab" data-tab="saldi" role="tab" data-i18n="tab.balances"></button>
+    <button class="tab" data-tab="persone" role="tab" data-i18n="tab.people"></button>
+    <button class="tab" data-tab="statistiche" role="tab" data-i18n="tab.stats"></button>
   </nav>
 
   <main id="main">
     <!-- SPESE -->
     <section id="tab-spese" class="panel active">
+      <div class="install-card" id="installCard" hidden>
+        <img src="icon.svg" alt="" width="48" height="48" />
+        <div class="grow">
+          <div class="title" data-i18n="pwa.title"></div>
+          <div class="install-text" id="installText"></div>
+        </div>
+        <div class="install-actions">
+          <button type="button" class="btn primary" id="installBtn" data-i18n="pwa.install"></button>
+          <button type="button" class="link" id="installDismiss" data-i18n="pwa.dismiss"></button>
+        </div>
+      </div>
       <div class="summary-cards" id="summaryCards"></div>
       <div class="toolbar">
-        <input type="search" id="searchInput" placeholder="Cerca spesa…" aria-label="Cerca" />
-        <select id="filterCategory" aria-label="Filtra per tipologia"></select>
-        <select id="filterPerson" aria-label="Filtra per persona"></select>
+        <input type="search" id="searchInput" data-i18n-ph="search.ph" data-i18n-aria="search.aria" />
+        <select id="filterCategory" data-i18n-aria="filter.cat"></select>
+        <select id="filterPerson" data-i18n-aria="filter.person"></select>
       </div>
       <ul class="list" id="expenseList"></ul>
     </section>
 
     <!-- SALDI -->
     <section id="tab-saldi" class="panel">
-      <h2>Saldo di ciascuno</h2>
+      <h2 data-i18n="bal.title"></h2>
       <ul class="list" id="balanceList"></ul>
       <div class="row-between">
-        <h2>Chi deve dare a chi</h2>
-        <label class="switch"><input type="checkbox" id="simplifyToggle" checked /> Semplifica debiti</label>
+        <h2 data-i18n="bal.whoOwes"></h2>
+        <label class="switch"><input type="checkbox" id="simplifyToggle" checked /> <span data-i18n="bal.simplify"></span></label>
       </div>
       <p class="hint" id="simplifyHint"></p>
       <ul class="list" id="transferList"></ul>
-      <h2>Rimborsi registrati</h2>
+      <h2 data-i18n="bal.settlements"></h2>
       <ul class="list" id="settlementList"></ul>
     </section>
 
     <!-- PERSONE -->
     <section id="tab-persone" class="panel">
-      <h2>Partecipanti <small id="peopleCount"></small></h2>
+      <h2><span data-i18n="people.title"></span> <small id="peopleCount"></small></h2>
       <form id="addPersonForm" class="inline-form">
-        <input type="text" id="personName" placeholder="Nome" maxlength="30" required />
-        <button class="btn primary" type="submit">Aggiungi</button>
+        <input type="text" id="personName" data-i18n-ph="people.namePh" maxlength="30" required />
+        <button class="btn primary" type="submit" data-i18n="add"></button>
       </form>
       <ul class="list" id="peopleList"></ul>
 
-      <h2>Tipologie di spesa</h2>
+      <h2 data-i18n="cats.title"></h2>
       <form id="addCategoryForm" class="inline-form">
         <input type="text" id="categoryIcon" placeholder="🙂" maxlength="4" class="emoji-input" />
-        <input type="text" id="categoryName" placeholder="Nuova tipologia" maxlength="30" required />
-        <button class="btn" type="submit">Aggiungi</button>
+        <input type="text" id="categoryName" data-i18n-ph="cats.newPh" maxlength="30" required />
+        <button class="btn" type="submit" data-i18n="add"></button>
       </form>
       <ul class="chips" id="categoryList"></ul>
 
-      <h2>Dati</h2>
+      <h2 data-i18n="data.title"></h2>
       <div class="btn-row">
-        <button class="btn" id="exportJson">⬇️ Esporta backup (JSON)</button>
-        <label class="btn">⬆️ Importa backup<input type="file" id="importJson" accept="application/json" hidden /></label>
-        <button class="btn" id="exportCsv">📄 Esporta spese (CSV)</button>
+        <button class="btn" id="exportJson" data-i18n="data.exportJson"></button>
+        <label class="btn"><span data-i18n="data.importJson"></span><input type="file" id="importJson" accept="application/json" hidden /></label>
+        <button class="btn" id="exportCsv" data-i18n="data.exportCsv"></button>
+        <button class="btn" id="copyJson" data-i18n="data.copy"></button>
+        <button class="btn" id="pasteJson" data-i18n="data.paste"></button>
       </div>
+      <p class="hint" data-i18n="data.hint"></p>
     </section>
 
     <!-- STATISTICHE -->
     <section id="tab-statistiche" class="panel">
-      <h2>Spesa per tipologia</h2>
+      <h2 data-i18n="stats.byCat"></h2>
       <div id="categoryStats" class="bars"></div>
-      <h2>Per persona</h2>
+      <h2 data-i18n="stats.byPerson"></h2>
       <div class="table-wrap"><table id="personStats"></table></div>
     </section>
   </main>
 
-  <button class="fab" id="addExpenseBtn" aria-label="Nuova spesa">＋</button>
+  <button class="fab" id="addExpenseBtn" data-i18n-aria="ex.new">＋</button>
 
   <!-- DIALOG SPESA -->
   <dialog id="expenseDialog">
     <form id="expenseForm" method="dialog" novalidate>
       <header class="dlg-head">
-        <h3 id="expenseDialogTitle">Nuova spesa</h3>
-        <button type="button" class="icon-btn" data-close aria-label="Chiudi">✕</button>
+        <h3 id="expenseDialogTitle" data-i18n="ex.new"></h3>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
       </header>
       <div class="dlg-body">
-        <label>Descrizione<input type="text" id="exDesc" maxlength="60" required /></label>
+        <label><span data-i18n="ex.desc"></span><input type="text" id="exDesc" maxlength="60" required /></label>
         <div class="grid2">
-          <label>Importo (€)<input type="text" id="exAmount" inputmode="decimal" placeholder="0,00" required /></label>
-          <label>Data<input type="date" id="exDate" required /></label>
+          <label><span data-i18n="ex.amount"></span><input type="text" id="exAmount" inputmode="decimal" placeholder="0,00" required /></label>
+          <label><span data-i18n="ex.date"></span><input type="date" id="exDate" required /></label>
         </div>
-        <label>Tipologia</label>
+        <label data-i18n="ex.category"></label>
         <div class="cat-picker" id="exCategory"></div>
 
         <fieldset>
-          <legend>Pagato da</legend>
+          <legend data-i18n="ex.paidBy"></legend>
           <div class="seg" id="payerModeSeg">
-            <button type="button" data-mode="single" class="active">Una persona</button>
-            <button type="button" data-mode="multi">Più persone</button>
+            <button type="button" data-mode="single" class="active" data-i18n="ex.one"></button>
+            <button type="button" data-mode="multi" data-i18n="ex.many"></button>
           </div>
           <select id="exPayer"></select>
           <div id="multiPayers" class="split-rows" hidden></div>
@@ -113,24 +140,31 @@
         </fieldset>
 
         <fieldset>
-          <legend>Diviso tra</legend>
+          <legend data-i18n="ex.splitBetween"></legend>
           <div class="seg" id="splitModeSeg"></div>
           <div class="row-between small">
-            <button type="button" class="link" id="selectAll">Tutti</button>
-            <button type="button" class="link" id="selectNone">Nessuno</button>
+            <button type="button" class="link" id="selectAll" data-i18n="ex.all"></button>
+            <button type="button" class="link" id="selectNone" data-i18n="ex.none"></button>
           </div>
           <div id="splitRows" class="split-rows"></div>
           <p class="calc" id="splitCalc"></p>
         </fieldset>
 
-        <label>Note<textarea id="exNotes" rows="2" maxlength="300"></textarea></label>
+        <fieldset class="receipts-box">
+          <legend data-i18n="ex.receipts"></legend>
+          <div class="receipts" id="exReceipts"></div>
+          <label class="btn photo-btn" id="exPhotoBtn"><span data-i18n="ex.addPhoto"></span><input type="file" id="exPhotoInput" accept="image/*" multiple hidden /></label>
+          <p class="hint" id="exPhotoHint"></p>
+        </fieldset>
+
+        <label><span data-i18n="ex.notes"></span><textarea id="exNotes" rows="2" maxlength="300"></textarea></label>
         <p class="error" id="exError" role="alert"></p>
       </div>
       <footer class="dlg-foot">
-        <button type="button" class="btn danger" id="deleteExpenseBtn" hidden>Elimina</button>
+        <button type="button" class="btn danger" id="deleteExpenseBtn" hidden data-i18n="delete"></button>
         <span class="spacer"></span>
-        <button type="button" class="btn" data-close>Annulla</button>
-        <button type="submit" class="btn primary">Salva</button>
+        <button type="button" class="btn" data-close data-i18n="cancel"></button>
+        <button type="submit" class="btn primary" data-i18n="save"></button>
       </footer>
     </form>
   </dialog>
@@ -139,24 +173,24 @@
   <dialog id="settleDialog">
     <form id="settleForm" method="dialog" novalidate>
       <header class="dlg-head">
-        <h3>Registra rimborso</h3>
-        <button type="button" class="icon-btn" data-close aria-label="Chiudi">✕</button>
+        <h3 data-i18n="st.title"></h3>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
       </header>
       <div class="dlg-body">
         <div class="grid2">
-          <label>Da<select id="stFrom"></select></label>
-          <label>A<select id="stTo"></select></label>
+          <label><span data-i18n="st.from"></span><select id="stFrom"></select></label>
+          <label><span data-i18n="st.to"></span><select id="stTo"></select></label>
         </div>
         <div class="grid2">
-          <label>Importo (€)<input type="text" id="stAmount" inputmode="decimal" /></label>
-          <label>Data<input type="date" id="stDate" /></label>
+          <label><span data-i18n="ex.amount"></span><input type="text" id="stAmount" inputmode="decimal" /></label>
+          <label><span data-i18n="ex.date"></span><input type="date" id="stDate" /></label>
         </div>
         <p class="error" id="stError" role="alert"></p>
       </div>
       <footer class="dlg-foot">
         <span class="spacer"></span>
-        <button type="button" class="btn" data-close>Annulla</button>
-        <button type="submit" class="btn primary">Registra</button>
+        <button type="button" class="btn" data-close data-i18n="cancel"></button>
+        <button type="submit" class="btn primary" data-i18n="st.submit"></button>
       </footer>
     </form>
   </dialog>
@@ -165,22 +199,65 @@
   <dialog id="groupDialog">
     <form id="groupForm" method="dialog">
       <header class="dlg-head">
-        <h3>Gruppi</h3>
-        <button type="button" class="icon-btn" data-close aria-label="Chiudi">✕</button>
+        <h3 data-i18n="grp.title"></h3>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
       </header>
       <div class="dlg-body">
-        <label>Nome del gruppo attivo<input type="text" id="groupName" maxlength="40" /></label>
+        <label><span data-i18n="grp.name"></span><input type="text" id="groupName" maxlength="40" /></label>
         <div class="btn-row">
-          <button type="button" class="btn" id="renameGroup">Rinomina</button>
-          <button type="button" class="btn" id="newGroup">＋ Nuovo gruppo</button>
-          <button type="button" class="btn danger" id="deleteGroup">Elimina gruppo</button>
+          <button type="button" class="btn" id="renameGroup" data-i18n="grp.rename"></button>
+          <button type="button" class="btn" id="newGroup" data-i18n="grp.new"></button>
+          <button type="button" class="btn danger" id="deleteGroup" data-i18n="grp.delete"></button>
         </div>
       </div>
     </form>
   </dialog>
 
+  <!-- DIALOG LINGUA -->
+  <dialog id="langDialog">
+    <form method="dialog">
+      <header class="dlg-head">
+        <h3 data-i18n="lang.title"></h3>
+        <button type="button" class="icon-btn" data-close data-i18n-aria="close">✕</button>
+      </header>
+      <div class="dlg-body"><div class="lang-list" id="langList"></div></div>
+    </form>
+  </dialog>
+
+  <!-- VISUALIZZATORE RICEVUTA -->
+  <dialog id="photoDialog" class="photo-dialog">
+    <header class="dlg-head">
+      <h3 id="photoTitle" data-i18n="photo.title"></h3>
+      <button type="button" class="icon-btn" id="photoClose" data-i18n-aria="close">✕</button>
+    </header>
+    <div class="photo-view"><img id="photoImg" data-i18n-alt="photo.alt" /></div>
+    <footer class="dlg-foot">
+      <button type="button" class="btn" id="photoPrev" data-i18n-aria="photo.prev">←</button>
+      <span class="spacer photo-count" id="photoCount"></span>
+      <button type="button" class="btn" id="photoNext" data-i18n-aria="photo.next">→</button>
+    </footer>
+  </dialog>
+
+  <!-- DIALOG GENERICO (conferme e testo) -->
+  <dialog id="askDialog">
+    <form id="askForm" method="dialog">
+      <header class="dlg-head"><h3 id="askTitle"></h3></header>
+      <div class="dlg-body">
+        <p id="askMsg"></p>
+        <input type="text" id="askInput" maxlength="40" hidden />
+        <textarea id="askArea" rows="8" hidden></textarea>
+      </div>
+      <footer class="dlg-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="askCancel" data-i18n="cancel"></button>
+        <button type="submit" class="btn primary" id="askOk">OK</button>
+      </footer>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="i18n.js"></script>
   <script src="logic.js"></script>
   <script src="app.js"></script>
 </body>
