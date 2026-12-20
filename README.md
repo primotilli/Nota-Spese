@@ -1,10 +1,12 @@
-# Nota Spese
+# Split your Bills
 
 App web per registrare le spese di un gruppo (fino a **10 persone**) e calcolare in modo corretto chi deve dare e chi deve avere, in stile Splitwise.
 
 Nessuna installazione: apri `index.html` nel browser. I dati restano salvati sul dispositivo (localStorage); usa **Esporta backup** per conservarli o spostarli.
 
 ## Funzioni
+
+- **8 lingue**: italiano, inglese, spagnolo, francese, tedesco, portoghese, cinese e giapponese. All'avvio usa la lingua del dispositivo; si cambia con il pulsante della bandiera in alto. Importi e date seguono il formato del paese scelto.
 
 - **Gruppi multipli** (viaggio, casa, cene…), ciascuno con fino a 10 partecipanti.
 - **Tipologie di spesa**: Ristorante/Bar, Spesa alimentare, Alloggio, Trasporti, Carburante/Pedaggi, Affitto, Bollette/Utenze, Svago/Eventi, Shopping, Salute, Regali, Altro — più tipologie personalizzate con emoji.
@@ -29,5 +31,6 @@ Tutti gli importi sono gestiti in centesimi interi. Le divisioni usano il metodo
 ## Struttura
 
 - `index.html`, `styles.css`, `app.js` – interfaccia
+- `i18n.js` – traduzioni (stesse chiavi in tutte le lingue, verificate dai test)
 - `logic.js` – calcoli (divisione, saldi, semplificazione debiti), senza dipendenze
-- `test/logic.test.js` – test (`npm test`, richiede Node 18+)
+- `test/` – test (`npm test`, richiede Node 18+)
