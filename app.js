@@ -37,7 +37,7 @@
   }
 
   let state = load();
-  const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { toast('Attenzione: impossibile salvare sul dispositivo.'); } };
   const group = () => state.groups.find((g) => g.id === state.activeGroupId) || state.groups[0];
   const person = (id) => group().people.find((p) => p.id === id);
   const personName = (id) => (person(id) ? person(id).name : '(rimosso)');
@@ -54,6 +54,42 @@
   function avatar(p) {
     const initials = (p ? p.name : '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     return `<span class="avatar" style="background:${p ? p.color : '#888'}">${esc(initials)}</span>`;
+  }
+
+  // ---------- Finestre di conferma / testo (sostituiscono confirm e prompt) ----------
+  function ask({ title, message = '', input = null, area = null, ok = 'OK', danger = false }) {
+    return new Promise((resolve) => {
+      const dlg = $('#askDialog');
+      $('#askTitle').textContent = title;
+      $('#askMsg').textContent = message;
+      $('#askMsg').hidden = !message;
+      const inp = $('#askInput'), ta = $('#askArea');
+      inp.hidden = input === null; inp.value = input ?? '';
+      ta.hidden = area === null; ta.value = area ?? '';
+      $('#askOk').textContent = ok;
+      $('#askOk').classList.toggle('danger', danger);
+      let result = null;
+      const done = (v) => { result = v; dlg.close(); };
+      $('#askForm').onsubmit = (e) => {
+        e.preventDefault();
+        done(input !== null ? inp.value : area !== null ? ta.value : true);
+      };
+      $('#askCancel').onclick = () => done(null);
+      dlg.onclose = () => resolve(result);
+      dlg.showModal();
+      if (input !== null) setTimeout(() => { inp.focus(); inp.select(); }, 50);
+      else if (area !== null) setTimeout(() => ta.focus(), 50);
+    });
+  }
+  const confirmAsk = (title, message, ok = 'Elimina') => ask({ title, message, ok, danger: true }).then((v) => v === true);
+
+  async function copyText(text, what) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(`${what} copiato negli appunti`);
+    } catch (e) {
+      await ask({ title: `Copia ${what.toLowerCase()}`, message: 'Seleziona tutto il testo e copialo:', area: text, ok: 'Chiudi' });
+    }
   }
 
   // ---------- Render ----------
@@ -204,8 +240,8 @@
           <button class="icon-btn" data-del-settle="${s.id}" title="Elimina" aria-label="Elimina rimborso">🗑️</button></li>`)
         .join('');
       sl.querySelectorAll('[data-del-settle]').forEach((b) =>
-        b.addEventListener('click', () => {
-          if (!confirm('Eliminare questo rimborso?')) return;
+        b.addEventListener('click', async () => {
+          if (!(await confirmAsk('Eliminare il rimborso?', 'I saldi verranno ricalcolati.'))) return;
           g.settlements = g.settlements.filter((s) => s.id !== b.dataset.delSettle);
           save(); render();
         }));
@@ -232,9 +268,9 @@
         <button class="icon-btn" data-remove="${p.id}" title="Rimuovi" aria-label="Rimuovi">🗑️</button></li>`)
       .join('');
     ul.querySelectorAll('[data-rename]').forEach((b) =>
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const p = person(b.dataset.rename);
-        const n = prompt('Nuovo nome', p.name);
+        const n = await ask({ title: 'Rinomina persona', input: p.name, ok: 'Salva' });
         if (!n || !n.trim()) return;
         if (g.people.some((x) => x !== p && x.name.toLowerCase() === n.trim().toLowerCase())) return toast('Nome già presente.');
         p.name = n.trim().slice(0, 30);
@@ -541,16 +577,20 @@
       return [e.date, e.description, category(e.category).name, centsToInput(e.amount), payers, L.SPLIT_MODES[e.split.mode],
         ...g.people.map((p) => centsToInput(owed[p.id] || 0)), e.notes || ''].map(q).join(';');
     });
-    download(`spese-${slug(g.name)}.csv`, '\ufeff' + [head.map(q).join(';'), ...rows].join('\n'), 'text/csv');
+    return [head.map(q).join(';'), ...rows].join('\n');
   }
 
   function importJson(file) {
     const r = new FileReader();
-    r.onload = () => {
+    r.onload = () => importText(r.result);
+    r.readAsText(file);
+  }
+
+  async function importText(text) {
       try {
-        const data = JSON.parse(r.result);
+        const data = JSON.parse(text);
         if (data && Array.isArray(data.groups)) {
-          if (!confirm('Sostituire TUTTI i dati con il backup?')) return;
+          if (!(await confirmAsk('Ripristinare il backup?', 'Tutti i dati attuali verranno sostituiti.', 'Sostituisci'))) return;
           state = data;
           if (!state.groups.some((g) => g.id === state.activeGroupId)) state.activeGroupId = state.groups[0].id;
         } else if (data && Array.isArray(data.people) && Array.isArray(data.expenses)) {
@@ -561,9 +601,7 @@
           state.activeGroupId = data.id;
         } else throw new Error('formato');
         save(); render(); toast('Backup importato');
-      } catch (e) { toast('File non valido.'); }
-    };
-    r.readAsText(file);
+      } catch (e) { toast('Backup non valido.'); }
   }
 
   // ---------- Navigazione ----------
@@ -623,8 +661,8 @@
   $('#selectNone').addEventListener('click', () => { group().people.forEach((p) => (draft.included[p.id] = false)); renderDraft(); });
   $('#exAmount').addEventListener('input', () => updateCalcs());
   $('#expenseForm').addEventListener('submit', saveExpense);
-  $('#deleteExpenseBtn').addEventListener('click', () => {
-    if (!confirm('Eliminare questa spesa?')) return;
+  $('#deleteExpenseBtn').addEventListener('click', async () => {
+    if (!(await confirmAsk('Eliminare la spesa?', 'L\'operazione non si può annullare.'))) return;
     const g = group();
     g.expenses = g.expenses.filter((e) => e.id !== draft.id);
     save();
@@ -666,7 +704,12 @@
   $('#exportJson').addEventListener('click', () =>
     download(`nota-spese-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json'));
   $('#importJson').addEventListener('change', (e) => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
-  $('#exportCsv').addEventListener('click', exportCsv);
+  $('#exportCsv').addEventListener('click', () => download(`spese-${slug(group().name)}.csv`, '\ufeff' + exportCsv(), 'text/csv'));
+  $('#copyJson').addEventListener('click', () => copyText(JSON.stringify(state), 'Backup'));
+  $('#pasteJson').addEventListener('click', async () => {
+    const t = await ask({ title: 'Incolla backup', message: 'Incolla qui il testo del backup copiato in precedenza.', area: '', ok: 'Importa' });
+    if (t && t.trim()) importText(t.trim());
+  });
 
   $('#groupSelect').addEventListener('change', (e) => { state.activeGroupId = e.target.value; save(); render(); });
   $('#groupMenuBtn').addEventListener('click', () => { $('#groupName').value = group().name; $('#groupDialog').showModal(); });
@@ -676,16 +719,18 @@
     group().name = n.slice(0, 40);
     save(); render(); $('#groupDialog').close(); toast('Gruppo rinominato');
   });
-  $('#newGroup').addEventListener('click', () => {
-    const n = prompt('Nome del nuovo gruppo', 'Nuovo gruppo');
+  $('#newGroup').addEventListener('click', async () => {
+    $('#groupDialog').close();
+    const n = await ask({ title: 'Nuovo gruppo', message: 'Nome del gruppo', input: 'Nuovo gruppo', ok: 'Crea' });
     if (!n || !n.trim()) return;
     const g = newGroup(n.trim().slice(0, 40));
     state.groups.push(g);
     state.activeGroupId = g.id;
     save(); render(); $('#groupDialog').close(); switchTab('persone');
   });
-  $('#deleteGroup').addEventListener('click', () => {
-    if (!confirm(`Eliminare il gruppo "${group().name}" con tutte le sue spese?`)) return;
+  $('#deleteGroup').addEventListener('click', async () => {
+    $('#groupDialog').close();
+    if (!(await confirmAsk(`Eliminare il gruppo "${group().name}"?`, 'Verranno eliminate anche tutte le sue spese.'))) return;
     state.groups = state.groups.filter((g) => g.id !== state.activeGroupId);
     if (!state.groups.length) state.groups.push(newGroup('Il mio gruppo'));
     state.activeGroupId = state.groups[0].id;

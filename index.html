@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <title>Nota Spese</title>
+  <meta name="claude:search" content="App per dividere le spese di un gruppo fino a 10 persone, in stile Splitwise. Si inseriscono spese per tipologia, chi ha pagato e come dividerle (parti uguali, importi, percentuali, quote) e l'app calcola chi deve dare a chi con il minimo di pagamenti." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -71,7 +72,10 @@
         <button class="btn" id="exportJson">⬇️ Esporta backup (JSON)</button>
         <label class="btn">⬆️ Importa backup<input type="file" id="importJson" accept="application/json" hidden /></label>
         <button class="btn" id="exportCsv">📄 Esporta spese (CSV)</button>
+        <button class="btn" id="copyJson">📋 Copia backup</button>
+        <button class="btn" id="pasteJson">📥 Incolla backup</button>
       </div>
+      <p class="hint">Se il download non parte (ad es. dentro un'altra app), usa "Copia backup" e incolla il testo dove vuoi conservarlo.</p>
     </section>
 
     <!-- STATISTICHE -->
@@ -176,6 +180,23 @@
           <button type="button" class="btn danger" id="deleteGroup">Elimina gruppo</button>
         </div>
       </div>
+    </form>
+  </dialog>
+
+  <!-- DIALOG GENERICO (conferme e testo) -->
+  <dialog id="askDialog">
+    <form id="askForm" method="dialog">
+      <header class="dlg-head"><h3 id="askTitle"></h3></header>
+      <div class="dlg-body">
+        <p id="askMsg"></p>
+        <input type="text" id="askInput" maxlength="40" hidden />
+        <textarea id="askArea" rows="8" hidden></textarea>
+      </div>
+      <footer class="dlg-foot">
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="askCancel">Annulla</button>
+        <button type="submit" class="btn primary" id="askOk">OK</button>
+      </footer>
     </form>
   </dialog>
 
