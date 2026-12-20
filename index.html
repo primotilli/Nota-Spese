@@ -3,14 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
+  <meta name="theme-color" content="#ffd23f" />
   <title>Nota Spese</title>
   <meta name="claude:search" content="App per dividere le spese di un gruppo fino a 10 persone, in stile Splitwise. Si inseriscono spese per tipologia, chi ha pagato e come dividerle (parti uguali, importi, percentuali, quote) e l'app calcola chi deve dare a chi con il minimo di pagamenti." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">💶 <span>Nota Spese</span></div>
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true">
+        <ellipse cx="34" cy="58" rx="20" ry="4" fill="#2a1f45" opacity=".25"/>
+        <circle cx="32" cy="30" r="25" fill="#ff9f1c" stroke="#2a1f45" stroke-width="3"/>
+        <circle cx="32" cy="30" r="18" fill="#ffbf47" stroke="#2a1f45" stroke-width="2"/>
+        <path d="M17 20a18 18 0 0 1 12-8" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/>
+        <circle cx="25" cy="28" r="2.6" fill="#2a1f45"/><circle cx="39" cy="28" r="2.6" fill="#2a1f45"/>
+        <path d="M25 35q7 6 14 0" stroke="#2a1f45" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        <circle cx="21" cy="34" r="2.6" fill="#ff6b6b" opacity=".7"/><circle cx="43" cy="34" r="2.6" fill="#ff6b6b" opacity=".7"/>
+      </svg><span>Nota Spese</span></div>
     <div class="group-picker">
       <select id="groupSelect" aria-label="Gruppo attivo"></select>
       <button class="icon-btn" id="groupMenuBtn" title="Gestisci gruppi" aria-label="Gestisci gruppi">⋯</button>

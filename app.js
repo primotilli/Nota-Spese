@@ -3,7 +3,8 @@
   'use strict';
   const L = window.NotaSpeseLogic;
   const STORAGE_KEY = 'nota-spese-v1';
-  const COLORS = ['#0f766e', '#7c3aed', '#c2410c', '#2563eb', '#be185d', '#4d7c0f', '#b45309', '#0e7490', '#9333ea', '#dc2626'];
+  const COLORS = ['#ff6b6b', '#2ec4b6', '#ffd23f', '#4d96ff', '#ff8fd0', '#8ce36b', '#ff9f1c', '#b28dff', '#5ce1e6', '#f9a8a8'];
+  const CAT_COLORS = ['#ff9f1c', '#8ce36b', '#b28dff', '#4d96ff', '#ff6b6b', '#ffd23f', '#5ce1e6', '#ff8fd0', '#2ec4b6', '#f9a8a8', '#ffb4e6', '#c7d36f'];
 
   const $ = (sel) => document.querySelector(sel);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -42,6 +43,10 @@
   const person = (id) => group().people.find((p) => p.id === id);
   const personName = (id) => (person(id) ? person(id).name : '(rimosso)');
   const category = (id) => group().categories.find((c) => c.id === id) || { id, name: 'Altro', icon: '📦' };
+  const catColor = (id) => {
+    const i = group().categories.findIndex((c) => c.id === id);
+    return CAT_COLORS[(i < 0 ? 0 : i) % CAT_COLORS.length];
+  };
 
   function toast(msg) {
     const t = $('#toast');
@@ -53,7 +58,9 @@
 
   function avatar(p) {
     const initials = (p ? p.name : '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-    return `<span class="avatar" style="background:${p ? p.color : '#888'}">${esc(initials)}</span>`;
+    const i = p ? group().people.indexOf(p) : -1;
+    const bg = i >= 0 ? COLORS[i % COLORS.length] : '#ccc';
+    return `<span class="avatar" style="background:${bg}">${esc(initials)}</span>`;
   }
 
   // ---------- Finestre di conferma / testo (sostituiscono confirm e prompt) ----------
@@ -163,7 +170,7 @@
         const net = (e.paidBy[perSel.value] || 0) - (owed[perSel.value] || 0);
         mine = `<div class="sub ${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? 'presta' : 'deve'} ${money(Math.abs(net))}</div>`;
       }
-      html += `<li class="clickable" data-id="${e.id}">
+      html += `<li class="clickable" data-id="${e.id}" style="--c:${catColor(e.category)}">
         <span class="ico">${c.icon}</span>
         <div class="grow"><div class="title">${esc(e.description)}</div>
           <div class="sub">${esc(c.name)} · pagato da ${esc(payerTxt)} · ${nPart} part. · ${L.SPLIT_MODES[e.split.mode]}</div></div>
@@ -217,7 +224,7 @@
     const transfers = simplify ? L.simplifyDebts(balances) : L.pairwiseDebts(g.expenses, g.settlements);
     transfers.sort((a, b) => b.amount - a.amount);
     const tl = $('#transferList');
-    if (!transfers.length) setEmpty(tl, g.expenses.length ? '🎉 Tutti in pari!' : 'Nessun debito.');
+    if (!transfers.length) setEmpty(tl, g.expenses.length ? 'Tutti in pari, evviva! 🎉' : 'Nessun debito, per ora.');
     else {
       clearEmpty(tl);
       tl.innerHTML = transfers
@@ -235,7 +242,7 @@
     else {
       clearEmpty(sl);
       sl.innerHTML = sets
-        .map((s) => `<li><span class="ico">💸</span><div class="grow"><div class="title">${esc(personName(s.from))} → ${esc(personName(s.to))}</div>
+        .map((s) => `<li style="--c:var(--lime)"><span class="ico">💸</span><div class="grow"><div class="title">${esc(personName(s.from))} → ${esc(personName(s.to))}</div>
           <div class="sub">${formatDate(s.date)}</div></div><div class="amt">${money(s.amount)}</div>
           <button class="icon-btn" data-del-settle="${s.id}" title="Elimina" aria-label="Elimina rimborso">🗑️</button></li>`)
         .join('');
@@ -286,7 +293,7 @@
 
     const cl = $('#categoryList');
     cl.innerHTML = g.categories
-      .map((c) => `<li>${c.icon} ${esc(c.name)} <button data-del-cat="${c.id}" title="Rimuovi" aria-label="Rimuovi tipologia">✕</button></li>`)
+      .map((c) => `<li style="--c:${catColor(c.id)}">${c.icon} ${esc(c.name)} <button data-del-cat="${c.id}" title="Rimuovi" aria-label="Rimuovi tipologia">✕</button></li>`)
       .join('');
     cl.querySelectorAll('[data-del-cat]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -308,7 +315,7 @@
           const c = category(id);
           const pct = grand ? (v / grand) * 100 : 0;
           return `<div class="bar-row"><span class="label">${c.icon} ${esc(c.name)}</span>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%"></div></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;--c:${catColor(id)}"></div></div>
             <span class="val">${money(v)} <small class="sub">${pct.toFixed(0)}%</small></span></div>`;
         }).join('')
       : '<div class="sub">Nessuna spesa.</div>';
@@ -371,7 +378,7 @@
     $('#exError').textContent = '';
 
     $('#exCategory').innerHTML = g.categories
-      .map((c) => `<button type="button" data-cat="${c.id}"><span>${c.icon}</span><span>${esc(c.name)}</span></button>`)
+      .map((c) => `<button type="button" data-cat="${c.id}" style="--c:${catColor(c.id)}"><span>${c.icon}</span><span>${esc(c.name)}</span></button>`)
       .join('');
     $('#exPayer').innerHTML = g.people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
     $('#exPayer').value = draft.payer;
