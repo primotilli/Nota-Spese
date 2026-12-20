@@ -62,7 +62,7 @@ label > input, label > select, label > textarea { margin-top: 0.3rem; color: var
   border-bottom: 3px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 0.45rem; font: 700 clamp(1.25rem, 5.6vw, 1.7rem)/1 var(--head); white-space: nowrap; flex: none; }
-.brand svg { width: clamp(34px, 10vw, 46px); height: auto; flex: none; }
+.brand-icon { width: clamp(38px, 11vw, 48px); height: auto; flex: none; border-radius: 12px; border: 2px solid #2a1f45; box-shadow: 2px 2px 0 #2a1f45; }
 .group-picker { display: flex; gap: 0.35rem; align-items: center; flex: 0 1 auto; justify-content: flex-end; }
 .group-picker select { flex: 0 1 auto;
   background: #fff; color: #2a1f45; border-color: #2a1f45; width: auto; max-width: 100%; min-width: 6rem;
